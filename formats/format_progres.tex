@@ -15,7 +15,7 @@
   right  = 2.5cm
 }
 
-% Spasi Baris (1.15 — lebih kompak dari Buku PA yang pakai 1.5)
+% Spasi Baris (1.15, lebih kompak dari Buku PA yang pakai 1.5)
 \setstretch{1.15}
 
 % Indentasi Paragraf (lebih kecil dari Buku PA)
@@ -59,14 +59,16 @@
 [\SelaraskanIndentAsli{\thesection}]
 \titlespacing*{\section}{0pt}{12pt}{12pt}
 
-% ── Subsubsection: flush left (mepet margin), tanpa bintang (khusus Progres) ──
-% Left = 0pt → subsubsection rata kiri sesuai margin, tidak ikut parindent.
+% ── Subsubsection: bernomor (4.6.1.1), rata kiri margin ───────
+% Mengikuti config/formatting.tex (secnumdepth=3); hanya jarak
+% yang disesuaikan untuk Progres.
 \titleformat{\subsubsection}
 {\FontJudulSubSubSubbab\bfseries}
+{\thesubsubsection}
+{1em}
 {}
-{0pt}
-{}
-\titlespacing{\subsubsection}{0pt}{3pt}{2pt}
+[\SelaraskanIndentAsli{\thesubsubsection}]
+\titlespacing*{\subsubsection}{0pt}{8pt}{3pt}
 
 \captionsetup[figure]{font=normalsize}
 \captionsetup[table]{font=normalsize}

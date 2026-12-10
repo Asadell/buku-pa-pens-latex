@@ -61,29 +61,29 @@
 % Daftar pembimbing dan penguji beserta kolom tanda tangan
 \noindent
 {\FontPengesahanIsi
-  \begin{tabular}{@{}l c l c@{}}
-    Pembimbing 1 & : & \NamaPembimbingSatu   & (\hspace{2.5cm}) \\
+  \begin{tabularx}{\linewidth}{@{}l c >{\raggedright\arraybackslash}X r@{}}
+    Pembimbing 1 & : & \NamaPembimbingSatu   & (\hspace{2.2cm}) \\
     &   & NIP. \NIPPembimbingSatu & \\[3pt]
-    Pembimbing 2 & : & \NamaPembimbingDua   & (\hspace{2.5cm}) \\
+    Pembimbing 2 & : & \NamaPembimbingDua   & (\hspace{2.2cm}) \\
     &   & NIP. \NIPPembimbingDua & \\[3pt]
 
     % Baris kondisional Pembimbing 3 (Akademik)
     \ifcsvoid{NamaPembimbingTiga}{}{%
-      Pembimbing 3 & : & \NamaPembimbingTiga   & (\hspace{2.5cm}) \\
+      Pembimbing 3 & : & \NamaPembimbingTiga   & (\hspace{2.2cm}) \\
       &   & NIP. \NIPPembimbingTiga & \\[3pt]
     }
 
     % Baris kondisional Pembimbing Industri
     \ifcsvoid{NamaPembimbingIndustri}{}{%
-      Pembimbing Industri & : & \NamaPembimbingIndustri & (\hspace{2.5cm}) \\
+      Pembimbing Industri & : & \NamaPembimbingIndustri & (\hspace{2.2cm}) \\
       &   &                        & \\[3pt]
     }
 
-    Penguji 1    & : & \NamaPengujiSatu     & (\hspace{2.5cm}) \\
+    Penguji 1    & : & \NamaPengujiSatu     & (\hspace{2.2cm}) \\
     &   & NIP. \NIPPengujiSatu   & \\[3pt]
-    Penguji 2    & : & \NamaPengujiDua      & (\hspace{2.5cm}) \\
+    Penguji 2    & : & \NamaPengujiDua      & (\hspace{2.2cm}) \\
     &   & NIP. \NIPPengujiDua    & \\
-  \end{tabular}
+  \end{tabularx}
 }
 
 \vspace{0.3cm}

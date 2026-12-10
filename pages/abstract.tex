@@ -1,20 +1,42 @@
 %============================================================
-% HALAMAN ABSTRACT  (halaman iv)
-% Terjemahan abstrak ke dalam Bahasa Inggris, ditulis miring.
-% Isi sama dengan abstrak.tex: 300-500 kata.
+% HALAMAN ABSTRACT (halaman vii)
+% Terjemahan setia pages/abstrak.tex (alur Bu Umi: ID final,
+% Google Translate, lalu Grammarly). Struktur dan angka harus sama
+% dengan Abstrak ID; perbarui setiap kali Abstrak ID berubah.
 %============================================================
 \cleardoublepage
 \chapter*{ABSTRACT}
 \addcontentsline{toc}{chapter}{ABSTRACT}
 \thispagestyle{fancy}
 
-\textit{The abstract is written in English as a translation of the Indonesian abstract
-  above. It should be written in italic format and contain the same structure: background
-  (approx.\ 1 sentence), problem statement (1--2 sentences), proposed solution (approx.\
-  5 sentences), and performance evaluation (approx.\ 2 sentences). The abstract should be
-300--500 words.}
+\textit{Failures in container-based backend services are still detected, diagnosed,
+and recovered by operators. In FoodLAB, a food ordering
+application for the PENS academic community developed by successive student teams,
+incidents are traced and fixed manually, while container health checks cannot reveal
+background workers that have stopped. This final project develops Agentic DevOps
+Monitoring Agents (ADMA), a Large Language Model (LLM) based monitoring agent system
+that runs directly on the Docker host. Four perception agents detect failures from
+database metrics, logs, resource usage, and component activity. Related signals are
+correlated, filtered by a rule-based Pre-Filter, and then investigated by the LLM using
+diagnostic tools, and every diagnostic claim is validated against tool evidence.
+Recovery actions pass through a layered risk gate defined in code, so that only
+low-risk actions backed by a validated diagnosis are executed automatically, while other
+actions require operator approval or are blocked. For source code defects, the Code Fix
+Agent prepares a merge request that is reviewed by a human. Testing uses controlled
+fault injection
+% TODO-FOODLAB: ganti "the Relay Platform test system" dengan "the FoodLAB v2 staging environment".
+on the Relay Platform test system in a virtual machine. The results show a detection
+rate of \todo{DATA: DR} with an MTTD of \todo{DATA: MTTD} seconds compared with
+\todo{DATA: MTTD manual} seconds for manual inspection, a diagnosis accuracy (AC@1) of
+\todo{DATA: AC@1}, and token savings of \todo{DATA: RHT} compared with investigation
+without the Pre-Filter. Automated recovery reaches an autonomous recovery rate of
+\todo{DATA: ARR} with an MTTR of \todo{DATA: MTTR} seconds and no unsafe action
+executed (\todo{DATA: NAT}), while \todo{DATA: RML} of the merge requests are rated
+acceptable by reviewers. In resilience testing, the agent keeps running when the
+LLM service fails or slows down, and no report is lost when the ADMA backend is
+temporarily down. These results show that
+ADMA \todo{DATA: qualitative conclusion once the figures are available}.}
 
 \vspace{0.5cm}
-\noindent\textbf{Keywords}
-
-\noindent keyword1, keyword2, keyword3, keyword4, keyword5
+\noindent\textbf{Keywords:} \textit{AIOps, root cause analysis, large language model,
+self-healing, observability}

@@ -1,27 +1,241 @@
 %============================================================
 % LAMPIRAN
-% Lampiran berisi informasi penunjang seperti data yang cukup
-% banyak, datasheet, pembuktian matematis, dan lain-lain.
-% Lampiran dapat berupa tabel, gambar, worksheet, atau foto.
-% Jika lembar lampiran lebih besar dari ukuran buku, dapat
-% dilipat agar tidak melebihi batas ukuran buku.
+% Penulis (d). Acuan: plan/07-rencana-induk.md bagian "Halaman depan dan
+% lampiran": lampiran hanya berisi materi non-tabel (LP-10). Semua tabel
+% hasil uji, termasuk daftar temuan U1 sampai U31, tetap di BAB 4.
+% Tiap lampiran diawali halaman baru (LP-07).
 %============================================================
 \cleardoublepage
 \appendix
 \addcontentsline{toc}{chapter}{LAMPIRAN}
 
 \chapter*{LAMPIRAN}
+\setcounter{section}{0}
 \renewcommand{\thesection}{\Alph{section}}
 
-Lampiran berisi informasi yang menunjang bahasan dalam Buku Proyek Akhir, seperti data
-yang cukup banyak, \textit{datasheet}, pembuktian matematis, dan lain-lain. Lampiran
-dapat berupa tabel, gambar, \textit{worksheet}, foto, dan lain-lain. Jika lembaran
-lampiran lebih besar dari batas ukuran buku proyek akhir, lembar lampiran dapat dilipat
-sehingga tidak melebihi batas ukuran buku.
+Lampiran ini memuat materi penunjang yang tidak berbentuk tabel, yaitu tautan
+repositori, struktur pesan insiden, konfigurasi layanan agent, tangkapan layar
+dokumentasi pada dashboard, dan perintah injeksi gangguan yang dipakai pada uji coba.
+Tabel hasil uji tetap disajikan di BAB~4.
 
-% ── Contoh: Judul Lampiran ───────────────────────────────────
-% \section{Judul Lampiran A}
-% Isi lampiran A di sini.
+%............................................................
+\section{Tautan Repositori Kode Sumber}
+\label{sec:lampiran-repositori}
 
-% \section{Judul Lampiran B}
-% Isi lampiran B di sini.
+Kode sumber ADMA terbagi menjadi tiga repositori di GitLab. Setiap tautan berikut
+mengarah ke repositori beserta keterangan isinya.
+\todo{KONFIRMASI: pastikan ketiga repositori dapat diakses penguji (publik atau akses
+diberikan) dan cantumkan \textit{commit} final}
+
+\begin{enumerate}
+  \item \textbf{ADMA Agent (engine)}:
+  \url{https://gitlab.com/adma-ecosystem/adma-engine}. Berisi agent Go yang berjalan di
+  server target, meliputi agen persepsi, Reasoner dan \textit{pipeline} RCA, Safety Gate,
+  Docker Executor, Code Fix Agent, klien NATS dengan \textit{outbox}, serta berkas unit
+  systemd pada folder \texttt{deploy/}.
+  \item \textbf{ADMA Core API}:
+  \url{https://gitlab.com/adma-ecosystem/adma-core-api}. Berisi \textit{backend}
+  ASP.NET Core 9 yang menerima laporan agent lewat NATS, menyimpan data ke PostgreSQL,
+  menyediakan REST API dan SignalR untuk dashboard, serta proyek \textit{test}
+  \texttt{AdmaCoreApi.Tests}.
+  \item \textbf{ADMA Core Web}:
+  \url{https://gitlab.com/adma-ecosystem/adma-core-web}. Berisi dashboard React untuk
+  operator, termasuk halaman Overview, Persetujuan, Riwayat Aksi, Insiden, Code Fix,
+  Agent, Container, dan Docs.
+  % TODO-FOODLAB: ganti dengan repositori/staging FoodLAB bila diizinkan pembimbing industri.
+  \item \textbf{Relay Platform (lingkungan uji iterasi 1)}:
+  \url{https://gitlab.com/relay-ecosystem}. Berisi layanan .NET, berkas Docker Compose, dan
+  simulator lalu lintas yang dipakai sebagai aplikasi uji.
+\end{enumerate}
+
+%............................................................
+\clearpage
+\section{Struktur Pesan Insiden dari Agent}
+\label{sec:lampiran-payload}
+
+Agent mengirim setiap insiden ke \textit{backend} melalui subjek NATS
+\texttt{adma.\{agent\_id\}.report.incident} setelah \textit{pipeline} RCA selesai. Pesan
+dikirim sebagai \textit{request} melalui \textit{outbox} dan baru dianggap terkirim
+setelah \textit{backend} membalas \texttt{ok}. Struktur berikut diambil dari definisi tipe
+\texttt{IncidentPayload} dan \texttt{Incident} pada kode agent. Nilai di dalam tanda
+kurung sudut menjelaskan isi \textit{field}, bukan data sebenarnya. Pesan ini tidak
+memuat kunci API maupun kredensial.
+\todo{DATA: ganti dengan satu contoh pesan nyata dari uji iterasi 2 setelah dicek bebas
+rahasia dan data pribadi}
+
+{\small
+\begin{verbatim}
+{
+  "agent_id": "<UUID agent>",
+  "timestamp": "<waktu kirim, RFC 3339>",
+  "incident": {
+    "id": <id insiden di engine>,
+    "status": "OPEN",
+    "root_cause": "<kalimat akar masalah>",
+    "root_cause_category": "<code_defect | resource_exhaustion |
+                            configuration_error | dependency_failure |
+                            infrastructure | unknown>",
+    "severity": "<LOW | MEDIUM | HIGH | CRITICAL>",
+    "affected_component": "<nama container>",
+    "suggested_action": "<ringkasan aksi>",
+    "confidence": <0,0 sampai 1,0>,
+    "diagnosis_source": "<pipeline | agentic | llm | fallback>",
+    "validity_score": <0,0 sampai 1,0>,
+    "validated_claims": ["<klaim yang didukung bukti>"],
+    "non_validated_claims": ["<klaim tanpa bukti>"],
+    "causal_chain": ["<langkah rantai sebab>"],
+    "evidence_sources": ["<nama tool yang dipakai>"],
+    "investigation_loops": <jumlah putaran investigasi>,
+    "remediation_steps": ["<langkah perbaikan>"],
+    "signal_count": <jumlah sinyal>,
+    "correlated_signals": ["<id sinyal>"],
+    "created_at": "<waktu deteksi di engine>"
+  }
+}
+\end{verbatim}
+}
+
+\textit{Field} \texttt{created\_at} disimpan \textit{backend} sebagai waktu deteksi
+(\texttt{detected\_at}) dan menjadi dasar perhitungan TTD pada BAB~4.
+\textit{Field} \texttt{validity\_score} dan \texttt{diagnosis\_source} dipakai Safety
+Gate untuk menentukan apakah kandidat aksi boleh dieksekusi otomatis.
+
+%............................................................
+\clearpage
+\section{Konfigurasi Layanan systemd ADMA Agent}
+\label{sec:lampiran-systemd}
+
+ADMA Agent dipasang sebagai layanan systemd, bukan sebagai \textit{container}, agar tetap
+berjalan saat Docker bermasalah. Potongan berikut berasal dari berkas
+\texttt{deploy/adma-agent.service} di repositori engine. Komentar penjelas pada berkas
+asli dan baris \texttt{ExecStart} dihilangkan untuk menghemat tempat. Baris
+\texttt{ExecStart} menjalankan \texttt{/usr/local/bin/adma-agent run} dengan dua berkas
+konfigurasi, yaitu \texttt{/etc/adma-agent/agent.yaml} untuk setelan umum dan
+\texttt{/etc/adma-agent/secrets.yaml} untuk nilai rahasia yang dipisahkan dari setelan umum.
+
+{\small
+\begin{verbatim}
+[Unit]
+Description=ADMA Monitoring Agent
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=notify
+NotifyAccess=main
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=5s
+RestartPreventExitStatus=2 3
+StartLimitIntervalSec=300
+StartLimitBurst=5
+WatchdogSec=30s
+
+User=adma-agent
+Group=adma-agent
+SupplementaryGroups=docker
+
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/adma-agent /var/log/adma-agent
+StateDirectory=adma-agent
+
+MemoryMax=256M
+CPUQuota=50%
+TasksMax=256
+
+[Install]
+WantedBy=multi-user.target
+\end{verbatim}
+}
+
+Beberapa baris penting pada konfigurasi ini adalah sebagai berikut.
+\texttt{Type=notify} membuat systemd menganggap agent siap hanya setelah agent
+mengirim sinyal siap, yaitu setelah \textit{handshake} berhasil dan agen persepsi
+berjalan. \texttt{WatchdogSec=30s} membuat systemd memulai ulang agent bila agent
+berhenti mengirim tanda hidup, dan agent sengaja menahan tanda hidup saat koneksi NATS
+putus. \texttt{RestartPreventExitStatus=2 3} mencegah \textit{restart} berulang untuk
+kesalahan konfigurasi dan penolakan permanen oleh \textit{backend}. \texttt{MemoryMax=256M} dan
+\texttt{CPUQuota=50\%} membatasi pemakaian sumber daya agent agar tidak memperburuk
+server yang sedang bermasalah. Pada uji coba di mesin virtual, agent dijalankan dengan
+unit systemd sementara tanpa batas memori, sebagaimana dicatat pada
+Subbab~\ref{sec:bab4-hasil-overhead}.
+
+%............................................................
+\clearpage
+\section{Tangkapan Layar Halaman Docs Dashboard}
+\label{sec:lampiran-docs}
+
+ADMA Core Web memiliki halaman Docs yang berisi dokumentasi teknis sistem bagi operator
+dan pengembang. Halaman ini terbagi menjadi topik arsitektur, alur data,
+\textit{handshake}, agen persepsi, penalaran, executor, \textit{backend}, dan Keycloak.
+Tangkapan layar berikut memperlihatkan halaman tersebut.
+
+% TODO-SS: tangkapan layar halaman Docs dashboard, latar putih, tanpa data pribadi.
+\begin{center}
+  \GambarUji[0.9\textwidth]{assets/bab4/lampiran-docs.png}{8cm}{halaman Docs dashboard}
+\end{center}
+
+\todo{DATA: satu sampai dua kalimat isi halaman Docs yang terlihat pada tangkapan
+layar}
+
+%............................................................
+\clearpage
+\section{Perintah Injeksi Gangguan}
+\label{sec:lampiran-injeksi}
+
+Bagian ini memuat perintah yang dipakai untuk membangkitkan setiap skenario pada
+Tabel~\ref{tab:bab3-skenario-injeksi}, agar uji coba dapat diulang. Semua perintah
+dijalankan di server target. Sebelum setiap putaran, mesin virtual dikembalikan ke
+\textit{snapshot} sehat.
+
+% TODO-FOODLAB: perintah FoodLAB di bawah belum dijalankan; perbarui setelah staging siap.
+\begin{enumerate}
+  \item \textbf{I1 Layanan berhenti.} Relay:
+  \texttt{docker stop relay-payments}. FoodLAB v2:
+  \texttt{docker stop foodlabv2\_api}.
+  \item \textbf{I2 Layanan \textit{crash}.} Relay: \texttt{docker kill relay-orders}.
+  FoodLAB v2: \texttt{docker kill foodlabv2\_api}.
+  \item \textbf{I3 \textit{Crash-loop}.} Relay: pasang \textit{restart policy}
+  \texttt{always} dengan \texttt{docker update -{}-restart=always relay-notification},
+  lalu jalankan \texttt{docker exec relay-notification kill 1} beberapa kali. FoodLAB v2:
+  rusak \textit{connection string} pada berkas lingkungan \textit{staging}, lalu
+  \texttt{docker compose up -d} sehingga API gagal start berulang.
+  \item \textbf{I4 Basis data mati.} Relay: \texttt{docker stop relay-postgres}, nyalakan
+  lagi setelah 2 menit. FoodLAB v2: \texttt{docker stop foodlabv2\_postgres}.
+  \item \textbf{I5 \textit{Cache} atau \textit{broker} mati.} Relay:
+  \texttt{docker stop relay-rabbitmq}, nyalakan lagi setelah 2 menit. FoodLAB v2:
+  \texttt{docker stop foodlabv2\_redis}.
+  \item \textbf{I6 \textit{Query} lambat atau \textit{lock}.} Jalankan
+  \texttt{SELECT pg\_sleep(10)} berulang atau \texttt{LOCK TABLE} pada tabel pesanan
+  melalui \texttt{psql} di \textit{container} PostgreSQL.
+  \todo{DATA: pastikan dapat dijalankan pada relay-postgres}
+  \item \textbf{I7 Kehabisan memori (OOM).} Iterasi 1: \textit{container} uji dengan
+  batas memori 64 MiB (\texttt{docker run -m 64m ...}) diberi beban sampai
+  \textit{event} \texttt{oom}. FoodLAB v2: pasang \texttt{mem\_limit} kecil pada
+  \texttt{foodlabv2\_api} di berkas Compose lalu jalankan beban.
+  \item \textbf{I8 \textit{Error} aplikasi berulang.} Relay: buat pesanan dengan nominal
+  berakhiran 111 beberapa kali sehingga pembayaran ditolak. FoodLAB v2: kirim
+  \textit{request} tidak valid berulang ke \textit{endpoint} pesanan atau voucher.
+  \item \textbf{I9 Worker berhenti diam-diam.} FoodLAB v2: jalankan versi uji yang
+  mematikan satu \textit{background worker} sementara \textit{container} tetap
+  \texttt{running}. \todo{DATA: padanan AMA di Relay}
+  \item \textbf{I10 Cacat kode.} \textit{Branch} uji dengan cacat \textit{null reference}
+  tertanam pada layanan yang memiliki pemetaan GitLab, lalu picu \textit{endpoint} yang
+  melewati baris tersebut.
+  \item \textbf{I11 Cacat kontrak.} \textit{Commit} uji yang mengganti nama sebuah
+  \textit{method} tanpa memperbarui pemanggilnya. \todo{DATA: siapkan di repositori
+  uji}
+  \item \textbf{I12 Periode normal.} Biarkan sistem berjalan 6 sampai 24 jam tanpa injeksi
+  dengan beban ringan dari pembangkit lalu lintas.
+\end{enumerate}
+
+Uji ketahanan terhadap kegagalan LLM pada iterasi 1 memakai skrip
+\texttt{uji-mode.sh} dengan argumen mode LLM, nama \textit{container} yang dihentikan, dan
+batas waktu tunggu dalam detik, misalnya \texttt{bash uji-mode.sh garbage relay-orders 300}.
+Skrip ini menulis mode ke berkas pengatur LLM palsu, menghentikan \textit{container},
+menunggu sampai \textit{log} agent menunjukkan insiden tuntas, mencetak potongan
+\textit{log}, lalu mengembalikan mode \texttt{normal} dan menyalakan kembali
+\textit{container}.

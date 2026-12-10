@@ -105,6 +105,46 @@ and the caption:
 {\fontsize{12}{15}\selectfont\itshape Source: http://source-url.com\par}
 ```
 
+### 3a. Diagram dibuat dengan draw.io (wajib untuk proyek ini)
+
+Semua diagram buatan sendiri (arsitektur, deployment, alur, sequence, status,
+ERD, konsep BAB 2) dibuat di draw.io, bukan TikZ. Screenshot dan grafik data
+tidak termasuk.
+
+1. Sumber: `drawio/bab<N>/<nama>.drawio` (satu diagram per file, folder
+   `drawio/` di-gitignore). Berkas berupa XML `mxfile`; pasang
+   `background="#ffffff"` pada `mxGraphModel`.
+2. Ekspor ke PNG berlatar putih di `assets/bab<N>/<nama>.png`. Path harus di
+   bawah `/home` karena draw.io terpasang sebagai flatpak:
+
+   ```bash
+   flatpak run --filesystem=home com.jgraph.drawio.desktop -x -f png -s 2 -b 10 \
+     -o "$PWD/assets/bab3/<nama>.png" "$PWD/drawio/bab3/<nama>.drawio"
+   ```
+
+   Pesan error dbus/wayland di stderr boleh diabaikan. Jangan pakai `-t`
+   (transparan).
+3. Sisipkan dengan `\includegraphics` seperti bagian 3.
+4. Aturan tata letak:
+   - posisi dan ukuran kotak kelipatan 10 (grid);
+   - kotak yang dihubungkan vertikal punya pusat x yang sama, yang horizontal
+     pusat y yang sama, supaya garis lurus tanpa patahan kecil;
+   - edge memakai `edgeStyle=orthogonalEdgeStyle` dengan `exitX/exitY` dan
+     `entryX/entryY` eksplisit (atau waypoint yang segaris); jangan biarkan
+     router otomatis membuat belokan;
+   - satu kotak ke dua tujuan: dua garis lurus dari titik keluar berbeda yang
+     tepat di atas pusat masing-masing tujuan;
+   - font terbaca saat dicetak (12-14 px di draw.io), tanpa bayangan, label
+     berbahasa Indonesia kecuali nama komponen/teknologi;
+   - warna: tanpa warna sama sekali, hanya hitam, putih, abu-abu. Kotak isi
+     putih (`#ffffff`) atau abu muda (`#f5f5f5`/`#e6e6e6`), garis dan teks
+     hitam/abu tua (`#000000`/`#333333`), grup memakai latar abu sangat muda
+     atau garis putus. Acuan gaya: `assets/bab3/arsitektur-high-level.png`.
+     Makna khusus (risiko tinggi, diblok, menunggu persetujuan) ditunjukkan
+     lewat label teks, bentuk, ketebalan, atau garis putus.
+5. Setelah ekspor, buka PNG-nya dan periksa: semua garis lurus, tidak ada teks
+   terpotong atau bertumpuk, tidak ada garis memotong kotak. Ulangi sampai rapi.
+
 ### 4. Add a table
 
 Use `tblr` from the `tabularray` package for automatic formatting:
@@ -212,3 +252,14 @@ them in `config/formatting.tex` unless the guideline is updated.
   they are already bold by the format definition.
 - Do not put content inside the `\begin{titlepage}` block in `cover.tex`
   other than layout commands — use variables for all text.
+
+## Header tabel tabularray harus ditulis eksplisit (aturan proyek ADMA)
+
+`\SetTblrInner` di `config/formatting.tex` sudah memberi `row{1} = {halign=c}`, tetapi
+perataan kolom di `colspec` (`Q[l,...]`, `X[l]`, `l`, `r`) MENIMPA aturan global itu.
+Jadi setiap `tblr`/`longtblr` wajib menulis sendiri di spesifikasi dalamnya:
+
+    row{1} = {halign=c, valign=m},
+    rowhead = 1,          % khusus longtblr: header diulang di halaman lanjutan
+
+Cek hasil render PDF: judul kolom harus rata tengah (FB-06).

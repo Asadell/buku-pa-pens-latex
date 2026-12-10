@@ -328,3 +328,8 @@ TSWLatexianTemp*
 build/
 output/
 skill/
+# Catatan kerja penulisan PA (plan, playbook percobaan, hasil uji); bukan bagian buku
+plan/
+
+# Sumber diagram draw.io (PNG hasil ekspor ada di assets/)
+drawio/

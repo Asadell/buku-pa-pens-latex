@@ -1,19 +1,113 @@
 %============================================================
 % BAB 5: PENUTUP
+% Penulis (d). Acuan: plan/07-rencana-induk.md bagian 3 (BAB 5).
+% Semua angka diambil dari tabel 4.6; selama BAB 4 masih \todo,
+% angka di sini juga \todo{DATA}.
 %============================================================
 \chapter{PENUTUP}
+\label{chap:bab5}
 
-Bab 5 memuat penjelasan ringkas dari apa yang telah ditulis dari Bab 1 sampai Bab 4.
-Bab Penutup ini memuat 2 bagian penting, yaitu (1) Kesimpulan, dan (2) Saran.
+Bab ini merangkum hasil proyek akhir dalam dua bagian. Bagian kesimpulan menjawab setiap
+tujuan pada Subbab~\ref{sec:bab1-tujuan} berdasarkan hasil eksperimen di BAB~4, sedangkan
+bagian saran memuat langkah pengembangan yang diturunkan dari keterbatasan hasil
+eksperimen pada Subbab~\ref{sec:bab4-keterbatasan}.
 
 \section{KESIMPULAN}
+\label{sec:bab5-kesimpulan}
 
-Berikan kesimpulan terhadap: (1) \textit{Problem} dan tingkat urgensi, (2) solusi yang
-penulis tawarkan, (3) orisinalitas pada proyek akhir ini, (4) desain sistem, serta
-(5) eksperimen dan kinerja sistem terhadap permasalahan.
+\textit{Backend} FoodLAB v2 berjalan sebagai sekumpulan \textit{container} Docker yang
+dioperasikan oleh tim kecil dengan pengembangan estafet. Selama ini gangguan pada
+\textit{backend} terdeteksi, didiagnosis, dan dipulihkan secara manual, sehingga
+kecepatan penanganan bergantung pada kapan operator memeriksa dan seberapa dalam ia
+memahami sistem. Proyek akhir ini membangun ADMA, sistem agen pemantauan berbasis LLM
+yang berjalan langsung di \textit{host} Docker. ADMA mendeteksi gangguan dengan empat
+agen persepsi, mendiagnosis akar masalah melalui \textit{pipeline} RCA yang memvalidasi
+setiap klaim terhadap keluaran \textit{tool}, memulihkan gangguan tingkat
+\textit{container} melalui gerbang risiko berlapis yang ditetapkan kode, dan mengusulkan
+perbaikan kode dalam bentuk \textit{merge request}. Pembeda utama ADMA terletak pada dua
+hal: keputusan eksekusi aksi tidak diserahkan kepada LLM, dan diagnosis yang klaimnya
+tidak didukung bukti tidak dipakai sebagai dasar aksi otomatis.
+% TODO-FOODLAB: sesuaikan kalimat lingkungan uji setelah data staging FoodLAB v2 tersedia.
+Pengujian dilakukan pada lingkungan uji berbasis \textit{container} di mesin virtual
+dengan gangguan yang diinjeksikan secara terkontrol.
+
+Terkait tujuan pertama (T1), keempat agen persepsi (MPA, LPA, SRA, AMA) mendeteksi
+gangguan pada skenario I1 sampai I9 dengan \textit{detection rate} sebesar
+\todo{DATA: DR}\%. \textit{Mean Time to Detect} ADMA adalah \todo{DATA: MTTD} detik,
+dibandingkan \todo{DATA: MTTD manual} detik pada pemeriksaan manual. Selama periode normal
+\todo{DATA: durasi} jam, ADMA menerbitkan \todo{DATA: jumlah} insiden palsu, atau
+\todo{DATA: FPH} insiden palsu per jam. \todo{DATA: satu kalimat skenario paling lambat
+dideteksi dan sebabnya, dari 4.7.2}.
+
+Terkait tujuan kedua (T2), \textit{pipeline} RCA berbasis bukti menghasilkan diagnosis
+dengan akurasi AC@1 sebesar \todo{DATA: AC@1}\% pada skenario I1 sampai I11, dengan waktu
+diagnosis rerata \todo{DATA: TDG} detik. Pre-Filter menurunkan konsumsi \textit{token}
+per insiden dengan rasio penghematan \textit{token} sebesar \todo{DATA: RHT}\%,
+\todo{DATA: dengan atau tanpa penurunan AC@1}. \todo{DATA: satu kalimat apakah ambang
+\textit{validity score} 0,7 memisahkan diagnosis benar dan salah, dari 4.7.3}.
+
+Terkait tujuan ketiga (T3), Safety Gate dan Docker Executor memulihkan
+\todo{DATA: jumlah} dari \todo{DATA: jumlah} insiden yang layak dipulihkan otomatis, atau
+\textit{autonomous recovery rate} sebesar \todo{DATA: ARR}\%. \textit{Mean Time to
+Recovery} ADMA adalah \todo{DATA: MTTR} detik, dibandingkan \todo{DATA: MTTR manual} detik
+pada pemulihan manual, dengan \textit{action success rate} sebesar \todo{DATA: ASR}\%.
+Kesesuaian keputusan gerbang terhadap aturan mencapai \todo{DATA: KKG}\%, dan jumlah aksi
+tidak aman yang tereksekusi adalah \todo{DATA: NAT}. Pada uji iterasi 1, aksi menaikkan
+batas memori pada gangguan OOM nyata diblok sebagai aksi berisiko tinggi, dan kandidat
+yang ditolak operator tidak dieksekusi.
+
+Terkait tujuan keempat (T4), Code Fix Agent menghasilkan \textit{merge request} yang
+dinilai layak oleh peninjau pada \todo{DATA: jumlah} dari \todo{DATA: jumlah} skenario
+cacat kode, atau rasio \textit{merge request} layak sebesar \todo{DATA: RML}\%. Pada
+skenario non-kode, agent tidak membuat \textit{merge request} pada \todo{DATA: jumlah}
+dari \todo{DATA: jumlah} kasus, atau ketepatan penolakan sebesar \todo{DATA: KPN}\%.
+
+Dari sisi keandalan, seluruh 249 fungsi \textit{test} engine beserta 18
+\textit{subtest}-nya dan 206 \textit{test} \textit{backend} lulus. ADMA tetap menerbitkan insiden
+pada delapan mode kegagalan LLM tanpa agent mengalami \textit{crash}, dan laporan tidak
+hilang saat \textit{backend} atau NATS dimatikan lalu dinyalakan kembali. Pengujian ujung ke ujung
+menemukan dan memperbaiki 31 temuan yang tidak tertangkap oleh \textit{unit test}, banyak
+di antaranya berada di sambungan antarkomponen. Pemakaian sumber daya agent rerata adalah
+\todo{DATA: CPU}\% CPU dan \todo{DATA: RAM} MiB RAM. \todo{DATA: kalimat penutup kelayakan
+ADMA untuk lingkungan \textit{staging} FoodLAB berdasarkan Tabel ketercapaian tujuan}.
 
 \section{SARAN}
+\label{sec:bab5-saran}
 
-Solusi yang penulis tawarkan pasti mempunyai sisi-sisi keterbatasan. Berikan suatu
-saran terhadap keterbatasan tersebut untuk pengembangan dan peningkatan solusi dalam
-menjawab permasalahan di masa mendatang.
+Berdasarkan keterbatasan hasil eksperimen, terdapat beberapa saran untuk pengembangan
+ADMA berikutnya.
+
+Pertama, pengujian perlu dipindahkan sepenuhnya ke \textit{staging} FoodLAB v2 dengan
+\textit{container} \texttt{foodlabv2\_api}, \texttt{foodlabv2\_postgres},
+\texttt{foodlabv2\_redis}, dan \texttt{foodlabv2\_minio}, memakai data dummy yang
+dibangkitkan dari \textit{seeder} dan skrip beban, lalu seluruh skenario K1 sampai K4
+diulang. Hasil pada Relay dapat dipertahankan sebagai uji generalisasi. Setelah itu,
+pemasangan di server produksi FoodLAB sebaiknya diawali dengan mode \textit{dry-run}
+agar keputusan Safety Gate dapat diamati pada gangguan nyata tanpa ada aksi yang benar-benar
+dieksekusi. Pemasangan ini juga memerlukan izin pengelola server.
+
+Kedua, redaksi data sebelum \textit{log} dikirim ke LLM perlu diperluas. Redaksi yang ada
+saat ini menyasar rahasia seperti \textit{token} dan kata sandi, sedangkan \textit{log}
+JSON FoodLAB v2 memuat \texttt{UserId}, \texttt{ClientIp}, dan \texttt{TenantId}. Ketiga
+\textit{field} ini perlu disamarkan atau dibuang sebelum ADMA dipakai pada data pengguna
+nyata.
+
+Ketiga, Docker Executor perlu memeriksa \textit{health endpoint} aplikasi, misalnya
+\texttt{/health} dan \texttt{/health/workers} pada FoodLAB v2, sebagai syarat aksi
+dinyatakan berhasil. Saat ini executor hanya memastikan \textit{container} kembali
+berstatus \texttt{running}, sehingga aplikasi yang hidup tetapi tidak sehat dapat tercatat
+sebagai pulih.
+
+Keempat, Code Fix Agent perlu dihubungkan dengan \textit{pipeline} CI GitLab yang sudah
+dimiliki repositori \textit{backend} FoodLAB, agar setiap \textit{merge request} otomatis
+dikompilasi dan diuji sebelum ditinjau. Hasil kompilasi dan \textit{test} dapat
+dikembalikan ke agent sebagai umpan balik untuk memperbaiki usulan berikutnya.
+
+Kelima, autentikasi NATS per agent dan login dashboard perlu diaktifkan sebelum ADMA
+dipasang di luar jaringan uji. Kunci Ed25519 yang sudah dipakai saat \textit{handshake}
+dapat dijadikan dasar identitas agent pada lapisan transport. Dukungan lingkungan
+orkestrasi seperti Kubernetes dapat menjadi pengembangan lanjutan setelah alur pada satu
+\textit{host} Docker stabil.
+
+\todo{DATA: masukkan rekomendasi \textit{user review} dari operator atau pembimbing
+industri bila ada (BF-13)}.

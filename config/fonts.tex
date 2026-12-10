@@ -33,8 +33,11 @@
 
 % ── Halaman Pengesahan (formats/pengesahan.tex) ──────────────
 \newcommand{\FontPengesahanLabel}{\fontsize{20}{0}\selectfont}     % "HALAMAN PENGESAHAN"
-\newcommand{\FontPengesahanJudul}{\fontsize{18}{16}\selectfont}    % judul PA
-\newcommand{\FontPengesahanIsi}{\fontsize{14}{17}\selectfont}      % isi & tabel tanda tangan
+% Pengesahan wajib 1 halaman (HB-04): judul ADMA panjang dan ada
+% pembimbing industri, jadi judul dikecilkan ke 16 pt dan isi ke 13 pt
+% (batas bawah KF-31). Kembalikan 18/14 bila judul atau daftar pendek.
+\newcommand{\FontPengesahanJudul}{\fontsize{16}{19}\selectfont}    % judul PA
+\newcommand{\FontPengesahanIsi}{\fontsize{13}{16}\selectfont}      % isi & tabel tanda tangan
 
 % ── Halaman Pernyataan (orisinalitas, hak cipta) ─────────────
 \newcommand{\FontPernyataanLabel}{\fontsize{20}{10}\selectfont}    % judul halaman pernyataan

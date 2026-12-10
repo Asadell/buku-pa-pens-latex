@@ -1,28 +1,46 @@
 %============================================================
-% HALAMAN ABSTRAK  (halaman iii)
-% Tulis abstrak dalam Bahasa Indonesia, 300-500 kata.
-% Isi: latar belakang (~1 kalimat), permasalahan (1-2 kalimat),
-%      solusi (~5 kalimat), kinerja (~2 kalimat).
+% HALAMAN ABSTRAK (halaman v)
+% Satu paragraf, 300-350 kata: latar belakang (1 kalimat),
+% permasalahan (1-2), solusi (sekitar 5), kinerja (sekitar 2).
+% Angka hasil diambil dari tabel 4.6 (satu set data dengan BAB 4
+% dan BAB 5). Selama BAB 4 belum lengkap, angka memakai \todo{DATA}.
+% Setiap revisi Abstrak ID harus diikuti revisi pages/abstract.tex.
+% Tanpa "diharapkan"/"akan", tanpa rujukan nomor tabel/gambar.
 %============================================================
 \cleardoublepage
 \chapter*{ABSTRAK}
 \addcontentsline{toc}{chapter}{ABSTRAK}
 \thispagestyle{fancy}
 
-Abstrak adalah versi ringkas dari proyek akhir yang dituliskan dengan sistematis.
-Abstrak seharusnya memberikan gambaran ringkas dari konten-konten yang penting dari
-proyek akhir. Kata-kata yang ada pada abstrak seharusnya dipilih dengan cermat dan
-disusun dengan jelas untuk mendeskripsikan isi proyek akhir. Abstrak memuat pembahasan
-berikut: Latar belakang permasalahan (sekitar 1 kalimat), Permasalahan (1-2 kalimat),
-Solusi yang ditawarkan (sekitar 5 kalimat), dan Kinerja (sekitar 2 kalimat). Latar
-belakang permasalahan diambil dari \textit{problem domain} pada penelitian proyek akhir.
-Permasalahan menjelaskan tingkat urgensi dari \textit{problem} pada penelitian proyek
-akhir. Solusi mendiskusikan tujuan utama pada proyek akhir, klaim orisinalitas
-penelitian, skala penelitian, dan mendiskusikan metodologi penyelesaian masalah. Kinerja
-membahas ringkasan eksperimen, hasil ujicoba dan analisis kinerja. Abstrak ditulis dalam
-300-500 kata.
+Gangguan pada layanan \textit{backend} berbasis \textit{container} masih dideteksi,
+didiagnosis, dan dipulihkan oleh operator. Pada FoodLAB,
+aplikasi pemesanan makanan civitas PENS yang dikembangkan secara estafet, insiden
+ditelusuri dan diperbaiki secara manual, sedangkan pemeriksaan kesehatan
+\textit{container} tidak mampu menunjukkan \textit{worker} latar belakang yang berhenti.
+Proyek akhir ini mengembangkan \textit{Agentic DevOps Monitoring Agents} (ADMA), sistem
+agen pemantauan berbasis \textit{Large Language Model} (LLM) yang berjalan langsung di
+\textit{host} Docker. Empat agen persepsi mendeteksi gangguan dari metrik basis data,
+log, sumber daya, dan aktivitas komponen. Sinyal yang berkaitan dikorelasikan, disaring
+oleh Pre-Filter berbasis aturan, lalu diinvestigasi oleh LLM menggunakan \textit{tool}
+diagnostik, dan setiap klaim diagnosis divalidasi terhadap bukti hasil \textit{tool}.
+Aksi pemulihan melewati gerbang risiko berlapis yang ditetapkan kode, sehingga hanya aksi
+berisiko rendah dengan diagnosis tervalidasi yang dieksekusi otomatis, sedangkan aksi
+lain memerlukan persetujuan operator atau diblokir. Untuk cacat kode sumber, Code Fix
+Agent menyusun \textit{merge request} yang ditinjau manusia. Pengujian memakai injeksi
+gangguan terkontrol
+% TODO-FOODLAB: ganti "sistem uji Relay Platform" dengan "staging FoodLAB v2".
+pada sistem uji Relay Platform di mesin virtual. Hasil pengujian menunjukkan
+\textit{detection rate} sebesar \todo{DATA: DR} dengan MTTD \todo{DATA: MTTD} detik
+dibandingkan \todo{DATA: MTTD manual} detik pada pemeriksaan manual, akurasi diagnosis
+AC@1 sebesar \todo{DATA: AC@1}, dan penghematan \textit{token} sebesar
+\todo{DATA: RHT} dibandingkan investigasi tanpa Pre-Filter. Pemulihan otomatis mencapai
+\textit{autonomous recovery rate} \todo{DATA: ARR} dengan MTTR \todo{DATA: MTTR} detik
+tanpa aksi tidak aman yang tereksekusi (\todo{DATA: NAT}), sedangkan
+\todo{DATA: RML} \textit{merge request} dinilai layak oleh peninjau. Pada uji
+ketahanan, agen tetap berjalan ketika layanan LLM gagal atau lambat, dan laporan tidak
+hilang ketika \textit{backend} ADMA mati sementara. Hasil tersebut menunjukkan bahwa ADMA
+\todo{DATA: simpulan kualitatif setelah angka tersedia}.
 
 \vspace{0.5cm}
-\noindent\textbf{Kata Kunci}
-
-\noindent kata1, kata2, kata3, kata4, kata5
+\noindent\textbf{Kata Kunci:} \textit{AIOps}, \textit{root cause analysis},
+\textit{large language model}, \textit{self-healing}, \textit{observability}

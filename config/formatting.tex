@@ -9,6 +9,13 @@
 \definecolor{pensbiru}{RGB}{0, 47, 167}    % Biru PENS (#002FA7)
 \definecolor{penskuning}{RGB}{255, 193, 7} % Kuning/emas garis cover
 
+% ── Penanda Placeholder (\todo) ──────────────────────────────
+% Teks merah tebal dalam kurung siku, mis. \todo{DATA: MTTD skenario I1}.
+% Konvensi: DATA, KONFIRMASI Kx, SITASI, GAMBAR (lihat plan/07 bagian 4.3).
+% Semua penanda harus hilang sebelum dokumen dikirim ke dosen.
+% Cari: grep -rn "todo\|TODO" chapters pages config
+\providecommand{\todo}[1]{\textcolor{red}{\textbf{\footnotesize[#1]}}}
+
 % ── Indentasi & Paragraf ─────────────────────────────────────
 % \parindent TIDAK diset di sini — tiap dokumen punya nilai sendiri:
 %   Buku PA  : 1.27cm (ada di formats/format_buku.tex)
@@ -68,18 +75,23 @@
 
 % ── Batas Penomoran dan Daftar Isi ───────────────────────────
 % 0 = Chapter, 1 = Section, 2 = Subsection, 3 = Subsubsection
-\setcounter{secnumdepth}{2}
+% secnumdepth=3: sub-subbab bernomor (mis. 4.6.1.1), sesuai panduan
+%   (penomoran rapi, tidak ada subjudul tanpa nomor; FB-12, B4-22).
+% tocdepth=2: Daftar Isi hanya sampai x.y.z, mengikuti pola buku PA
+%   kating (Jhiven) agar Daftar Isi tetap ringkas.
+\setcounter{secnumdepth}{3}
 \setcounter{tocdepth}{2}
 
 % ── Format Judul Sub-sub-subbab (Subsubsection) ──────────────
-% Tanpa nomor (secnumdepth=2) — heading ringan, spacing kecil.
-% Label dikosongkan, sep 0pt, left=\parindent agar indent konsisten.
+% Bernomor (4.6.1.1), gaya sama dengan subsection: tebal, rata kiri
+% margin, paragraf pertama sejajar huruf judul.
 \titleformat{\subsubsection}
 {\FontJudulSubSubSubbab\bfseries}
+{\thesubsubsection}
+{1em}
 {}
-{0pt}
-{}
-\titlespacing*{\subsubsection}{\parindent}{3pt}{2pt}
+[\SelaraskanIndentAsli{\thesubsubsection}]
+\titlespacing*{\subsubsection}{0pt}{8pt}{3pt}
 
 % ── Caption Gambar ───────────────────────────────────────────
 \captionsetup[figure]{
@@ -119,12 +131,13 @@
   rowhead = 1,
 }
 
-% ── Isi Tabel: 11pt, Spasi 1 ─────────────────────────────────
+% ── Isi Tabel: 11pt, Spasi 1,15 ──────────────────────────────
 % Isi sel tblr/longtblr memakai \small (±11pt pada dokumen 12pt) dan
-% spasi 1, tidak ikut spasi teks isi (1.5 / 1.15). Berlaku untuk
-% Buku PA, Proposal, dan Progres. Caption tabel tidak terpengaruh.
-\AddToHook{env/tblr/begin}{\small\linespread{1}\selectfont}
-\AddToHook{env/longtblr/begin}{\small\linespread{1}\selectfont}
+% spasi 1,15 sesuai panduan (isi tabel spasi 1,15), tidak ikut spasi
+% teks isi (1,5). Berlaku untuk Buku PA, Proposal, dan Progres.
+% Caption tabel tidak terpengaruh.
+\AddToHook{env/tblr/begin}{\small\linespread{1.15}\selectfont}
+\AddToHook{env/longtblr/begin}{\small\linespread{1.15}\selectfont}
 
 % ── Kustomisasi Khusus longtblr ──────────────────────────────
 % 1. Menyamakan format caption longtblr dengan tabel biasa (Italic, 11pt, rata tengah)
@@ -176,6 +189,9 @@
 
 % ── Hyperref ─────────────────────────────────────────────────
 % Tautan hitam tanpa kotak berwarna
+% Metadata PDF: buang format (\textit, \todo) dari judul agar tidak
+% memicu peringatan "Token not allowed".
+\pdfstringdefDisableCommands{\def\textit#1{#1}\def\todo#1{#1}}
 \hypersetup{
   colorlinks = true,
   linkcolor  = black,

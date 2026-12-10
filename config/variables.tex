@@ -6,26 +6,31 @@
 %============================================================
 
 % ── Identitas Mahasiswa ──────────────────────────────────────
-\newcommand{\NamaMahasiswa}{Jhiven Agnar Fuad}
-\newcommand{\NRP}{3122600052}
+\newcommand{\NamaMahasiswa}{Muhammad Satrio Asadel}
+\newcommand{\NRP}{3123600056}
 
 % ── Judul Proyek Akhir ───────────────────────────────────────
 % Tulis judul dengan kapitalisasi biasa; \MakeUppercase
 % diterapkan secara otomatis di tempat yang membutuhkannya.
-\newcommand{\JudulPA}{Lorem ipsum dolor sit amet, consectetur adipiscing elit.
-Nam sed aliquam odio, eu congue ex. }
+% JUDUL DIKUNCI: jangan diubah (plan/07 bagian 1.1).
+\newcommand{\JudulPA}{Implementasi \textit{Agentic DevOps Monitoring Agents} Berbasis LLM untuk Meningkatkan \textit{Observability} dan \textit{Self-Healing} \textit{Backend} FoodLAB}
 
 % ── Dosen Pembimbing (sertakan gelar akademis) ───────────────
-\newcommand{\NamaPembimbingSatu}{Umi Sa'adah, S.Kom., M.Kom.}
-\newcommand{\NIPPembimbingSatu}{197404162000032003}
-\newcommand{\NamaPembimbingDua}{Dr. Tita Karlita, S.Kom., M.Kom.}
-\newcommand{\NIPPembimbingDua}{197910142002122002}
+\newcommand{\NamaPembimbingSatu}{Adam Shidqul Aziz, S.ST., M.T.}
+\newcommand{\NIPPembimbingSatu}{199404032022031008}
+% TODO-KONFIRMASI: penulisan gelar. Draf lama "S.Kom, M.Kom." (tanpa titik
+% setelah S.Kom); di sini disamakan dengan pola "S.Kom., M.Kom." yang dipakai
+% penguji 1 dan template asli. Cek ejaan resmi di SK pembimbing.
+\newcommand{\NamaPembimbingDua}{Umi Sa'adah, S.Kom., M.Kom.}
+\newcommand{\NIPPembimbingDua}{197404162000032003}
 
 % ── Dosen Penguji (sertakan gelar akademis) ──────────────────
-\newcommand{\NamaPengujiSatu}{Nama Lengkap dan Gelar}
-\newcommand{\NIPPengujiSatu}{xxxxxxxxxxxxxxx}
-\newcommand{\NamaPengujiDua}{Nama Lengkap dan Gelar}
-\newcommand{\NIPPengujiDua}{xxxxxxxxxxxxxxx}
+\newcommand{\NamaPengujiSatu}{Desy Intan Permatasari, S.Kom., M.Kom.}
+\newcommand{\NIPPengujiSatu}{198603232015042004}
+% TODO-KONFIRMASI (K1): Penguji 2 di draf lama sama dengan Pembimbing 2
+% (Umi Sa'adah). Kemungkinan sisa template; konfirmasi ke prodi.
+\newcommand{\NamaPengujiDua}{Umi Sa'adah, S.Kom., M.Kom.}
+\newcommand{\NIPPengujiDua}{197404162000032003}
 
 % ── Pembimbing Opsional (Isi salah satu saja, atau kosongkan keduanya) ──
 % Isi jika memiliki Dosen Pembimbing ke-3 (Akademik)
@@ -37,9 +42,12 @@ Nam sed aliquam odio, eu congue ex. }
 % Kosongkan keduanya jika tidak ada pembimbing tambahan.
 \newcommand{\NamaPembimbingIndustri}{Willy Achmat Fauzi, S.ST., M.T.}
 \newcommand{\NIPPembimbingIndustri}{}                    % Isi jika dosen (NIP), kosongkan jika industri
+% TODO-KONFIRMASI: ejaan resmi nama perusahaan ("PT." atau "PT" tanpa titik).
 \newcommand{\NamaPerusahaanIndustri}{PT. Sinergi Dimensi Informatika} % Isi jika industri, kosongkan jika dosen
 
 % ── Ketua Program Studi (sertakan gelar akademis) ────────────
+% TODO-KONFIRMASI: gelar "M.Kom" tanpa titik akhir disalin apa adanya dari
+% draf lama; cek penulisan resmi (kemungkinan "M.Kom.").
 \newcommand{\NamaKetuaProdi}{Yanuar Risah Prayogi, S.Kom., M.Kom}
 \newcommand{\NIPKetuaProdi}{198801062019031009}
 
@@ -51,8 +59,14 @@ Nam sed aliquam odio, eu congue ex. }
 \newcommand{\GelarLulus}{Sarjana Terapan Komputer (S.Tr.Kom.)}
 
 % ── Tahun Kelulusan ──────────────────────────────────────────
-\newcommand{\TahunLulus}{2026}
+% TODO-KONFIRMASI (K2): tahun sidang. Bila sidang evaluasi/akhir jatuh pada
+% 2027, cover, halaman judul, dan pengesahan ikut 2027 (HB-01).
+\newcommand{\TahunLulus}{\todo{KONFIRMASI K2: tahun sidang}}
 
 % ── Tanggal Sidang ───────────────────────────────────────────
-% Dipakai di halaman pernyataan. Format: Surabaya, DD Bulan YYYY
-\newcommand{\TanggalSidang}{Surabaya, \today}
+% \TanggalPengumpulan: tanggal saja (DD Bulan YYYY), dipakai di Hak Cipta.
+% \TanggalSidang: "Surabaya, DD Bulan YYYY", dipakai di Orisinalitas dan
+% Kata Pengantar. Isi dengan bulan pengumpulan tahap (HB-06).
+% TODO-KONFIRMASI (K2): tanggal pengumpulan tahap evaluasi/akhir.
+\newcommand{\TanggalPengumpulan}{\todo{KONFIRMASI K2: tanggal bulan tahun pengumpulan}}
+\newcommand{\TanggalSidang}{Surabaya, \TanggalPengumpulan}
