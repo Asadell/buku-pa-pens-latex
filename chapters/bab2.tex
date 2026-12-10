@@ -42,10 +42,10 @@ dengan ASP.NET Core 9 sebagai \textit{modular monolith}, yaitu satu aplikasi yan
 dalam modul bisnis seperti pesanan, pembayaran, pengantaran, dompet, menu, dan notifikasi.
 Seluruh komponen FoodLAB v2 dijalankan sebagai \textit{container} Docker pada satu server
 yang juga menampung FoodLAB v1 dan aplikasi lain.
-% TODO-KONFIRMASI K4: rincian komponen dan monitoring berasal dari dokumen operasi
-% foodlab-infra-v2 (README staging/production); perlu izin pembimbing industri.
+% Rincian komponen dan monitoring berasal dari dokumen operasi foodlab-infra-v2
+% (README staging/production); izin K4 sudah diberikan pembimbing industri (Des 2026).
 Tabel~\ref{tab:bab2-komponen-foodlab} merangkum \textit{container} FoodLAB v2 dan perannya
-berdasarkan dokumen operasi tim FoodLAB\todo{KONFIRMASI K4: izin mengutip dokumen operasi FoodLAB}.
+berdasarkan dokumen operasi tim FoodLAB.
 
 \begin{table}[htbp]
   \centering
@@ -187,7 +187,7 @@ ADMA.
 dipancarkannya saat berjalan~\cite{usman2022survey}. Data tersebut lazim dibagi menjadi tiga
 pilar. Log mencatat kejadian diskret dalam bentuk teks, metrik mencatat nilai numerik dari
 waktu ke waktu seperti pemakaian CPU dan memori, dan \textit{trace} mencatat perjalanan satu
-permintaan melintasi beberapa layanan~\cite{usman2022survey,faseeha2025observability}.
+permintaan melintasi beberapa layanan~\cite{faseeha2025observability}.
 Ketiga pilar saling melengkapi karena tiap pilar hanya memperlihatkan sebagian perilaku
 sistem~\cite{faseeha2025observability}. ADMA memakai log dan metrik, ditambah peristiwa
 \textit{container} dan statistik basis data, tetapi tidak memakai \textit{trace}. Analisis
@@ -293,7 +293,7 @@ log yang memuat \textit{exception}. Pendekatan berbasis pembelajaran mesin mempe
 normal dari data, misalnya \textit{isolation forest} pada metrik \textit{container}~\cite{zou2022docker}
 atau model \textit{deep learning} pada deret waktu~\cite{choi2021deep} dan
 log~\cite{landauer2023deep}. Pendekatan berbasis LLM membaca log secara langsung dan dapat
-menjelaskan alasannya~\cite{zhang2025llmlade,liu2024logprompt}. Evaluasi besar terhadap
+menjelaskan alasannya~\cite{zhang2025llmlade}. Evaluasi besar terhadap
 puluhan algoritma deteksi anomali deret waktu menunjukkan bahwa tidak ada satu metode yang
 unggul di semua data~\cite{schmidl2022anomaly}. Evaluasi ulang model \textit{deep learning}
 untuk log juga menemukan bahwa kinerjanya menurun pada kondisi yang lebih
@@ -358,7 +358,7 @@ Pola ReAct menyelang-nyelingkan langkah penalaran dan langkah aksi. Model menuli
 memanggil alat, membaca hasilnya, lalu menentukan langkah berikutnya~\cite{yao2023react}.
 Pola ini menjadi dasar kemampuan \textit{tool learning}, yaitu kemampuan model untuk memahami
 tugas, memilih alat, memanggilnya dengan argumen yang tepat, dan memakai hasilnya dalam
-jawaban~\cite{qin2025tool,qu2025tool}. Pada antarmuka modern, pemanggilan alat dilakukan melalui
+jawaban~\cite{qu2025tool}. Pada antarmuka modern, pemanggilan alat dilakukan melalui
 \textit{function calling}: aplikasi mendefinisikan alat beserta skema argumennya, model
 mengembalikan permintaan pemanggilan, dan aplikasi menjalankan alat lalu mengirimkan
 hasilnya kembali ke model~\cite{anthropictooluse}. Pola ini penting bagi RCA karena model
@@ -436,7 +436,7 @@ terbuka~\cite{alansari2026large}.
 Bagi RCA, halusinasi yang paling berbahaya adalah klaim yang menyebut bukti yang tidak pernah
 ada, misalnya menyatakan basis data penuh tanpa pernah memeriksanya. Salah satu mitigasi yang
 dibahas dalam literatur adalah \textit{grounding}, yaitu mengaitkan keluaran model pada sumber
-yang dapat diperiksa~\cite{huang2025survey,zhang2025siren}. Alternatif lain adalah mengukur
+yang dapat diperiksa~\cite{huang2025survey}. Alternatif lain adalah mengukur
 ketidakpastian makna dari beberapa jawaban model, seperti \textit{semantic entropy} yang
 mendeteksi jawaban karangan tanpa data khusus tugas~\cite{farquhar2024detecting}. Pendekatan
 ini membutuhkan beberapa kali pemanggilan model untuk satu pertanyaan, sehingga biayanya
@@ -470,11 +470,11 @@ instruksi, dan dapat memanipulasi alat apa yang dipanggil aplikasi~\cite{greshak
 ADMA mengirim potongan log \textit{container} ke LLM, sehingga isi log yang dikendalikan
 pihak luar, misalnya teks pada permintaan HTTP yang tercatat, dapat menjadi saluran serangan.
 Survei keamanan LLM juga mencatat risiko kebocoran data sensitif melalui \textit{prompt} dan
-keluaran model~\cite{yao2024survey,das2025security}.
+keluaran model~\cite{das2025security}.
 
 Mitigasi yang dibahas pada survei tersebut meliputi pemisahan data dari instruksi,
 pembersihan masukan, dan pembatasan kewenangan aplikasi yang memakai keluaran
-model~\cite{das2025security,yao2024survey}. ADMA menerapkannya dalam beberapa lapis.
+model~\cite{das2025security}. ADMA menerapkannya dalam beberapa lapis.
 Pertama, rahasia seperti kata sandi dan \textit{token} disamarkan sebelum log dikirim ke
 model. Kedua, bukti dibungkus pembatas khusus agar diperlakukan sebagai data. Ketiga, tingkat
 risiko aksi ditetapkan oleh kode program, bukan oleh model, sehingga keluaran model yang
@@ -519,7 +519,7 @@ struktur lingkar kendali ini.
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.75\textwidth]{assets/bab2/mape-k.png}
-  \caption{Lingkar kendali MAPE-K, diadaptasi dari~\cite{kephart2003vision}}
+  \caption[Lingkar kendali MAPE-K]{Lingkar kendali MAPE-K, diadaptasi dari~\cite{kephart2003vision}}
   \label{fig:bab2-mape-k}
 \end{figure}
 
@@ -541,7 +541,7 @@ tingkat risiko aksi. Aksi berisiko rendah yang didasari diagnosis tervalidasi di
 otomatis, aksi berisiko sedang menunggu persetujuan operator, dan aksi berisiko tinggi
 diblokir. Kajian Q1 dan Q2 yang ditinjau membahas \textit{human-in-the-loop} secara umum,
 tetapi tidak ditemukan kajian yang secara khusus mengevaluasi persetujuan berbasis risiko
-untuk aksi remediasi insiden~\cite{mosqueirarey2023human,wu2022survey}. Rancangan gerbang
+untuk aksi remediasi insiden~\cite{mosqueirarey2023human}. Rancangan gerbang
 risiko ADMA dan pengujiannya karena itu menjadi salah satu kontribusi proyek akhir ini.
 
 \subsection{Perbaikan Program Otomatis Berbasis LLM}
@@ -679,8 +679,8 @@ Metrik dikelompokkan menurut rumusan masalah yang dijawabnya: deteksi, diagnosis
 pemulihan, perbaikan kode, lalu keandalan pelaporan dan statistik umum.
 
 \textbf{Metrik deteksi.} Kemampuan deteksi diukur dari banyaknya gangguan yang tertangkap.
-Survei AIOps dan RCA menilai deteksi dari proporsi kejadian anomali yang berhasil
-dikenali~\cite{notaro2021survey,soldani2023anomaly}. Pada proyek akhir ini, kejadian
+Survei AIOps untuk manajemen kegagalan menilai deteksi dari proporsi kejadian anomali yang berhasil
+dikenali~\cite{notaro2021survey}. Pada proyek akhir ini, kejadian
 anomali dibangkitkan melalui injeksi terkontrol, sehingga \textit{detection rate}
 dirumuskan pada Persamaan~\ref{eq:bab2-dr}.
 \begin{equation}
@@ -694,7 +694,7 @@ gangguan injeksi yang menghasilkan insiden pada ADMA.
 Deteksi yang baik juga tidak boleh menghasilkan banyak insiden palsu. Insiden palsu
 memperburuk \textit{alert fatigue}~\cite{voutsas2024mitigating}, dan analisis log otomatis
 yang menghasilkan terlalu banyak peringatan sulit dipakai dalam
-praktik~\cite{he2022survey,zhou2021fault}. Jumlah insiden palsu diukur selama periode normal
+praktik~\cite{he2022survey}. Jumlah insiden palsu diukur selama periode normal
 tanpa injeksi dan dinormalisasi terhadap durasinya, seperti pada
 Persamaan~\ref{eq:bab2-fph}.
 \begin{equation}
@@ -707,7 +707,7 @@ periode normal dalam jam.
 
 Kecepatan deteksi diukur per kejadian. Studi manajemen insiden memakai selang waktu dari
 awal gangguan sampai gangguan diketahui sebagai ukuran kecepatan
-deteksi~\cite{chen2020towards,ghosh2022fight}. Waktu deteksi kejadian ke-$i$ dirumuskan pada
+deteksi~\cite{chen2020towards}. Waktu deteksi kejadian ke-$i$ dirumuskan pada
 Persamaan~\ref{eq:bab2-ttd}.
 \begin{equation}
   \mathit{TTD}_i = t_{\mathrm{insiden},i} - t_{\mathrm{injeksi},i}
@@ -717,7 +717,7 @@ dengan $\mathit{TTD}_i$ adalah waktu deteksi kejadian ke-$i$ dalam detik,
 $t_{\mathrm{injeksi},i}$ adalah waktu gangguan diinjeksikan, dan $t_{\mathrm{insiden},i}$
 adalah waktu deteksi yang dicatat agen saat insiden terbentuk. Rerata dari seluruh kejadian
 yang terdeteksi menghasilkan \textit{Mean Time to Detect} pada
-Persamaan~\ref{eq:bab2-mttd}~\cite{chen2020towards,ghosh2022fight}.
+Persamaan~\ref{eq:bab2-mttd}~\cite{ghosh2022fight}.
 \begin{equation}
   \mathit{MTTD} = \frac{1}{n}\sum_{i=1}^{n} \mathit{TTD}_i
   \label{eq:bab2-mttd}
@@ -728,9 +728,9 @@ dengan $n$ adalah jumlah kejadian gangguan yang terdeteksi.
 apakah akar masalah yang benar muncul pada $k$ kandidat teratas~\cite{pham2024root}. Studi
 RCA berbasis LLM menilai ketepatan akar masalah yang dihasilkan model terhadap akar masalah
 sebenarnya, baik secara otomatis maupun oleh penilai
-manusia~\cite{chen2024automatic,roy2024exploring,ahmed2023recommending}. ADMA menghasilkan
+manusia~\cite{ahmed2023recommending}. ADMA menghasilkan
 satu akar masalah utama per insiden, sehingga ukuran yang dipakai adalah akurasi peringkat
-pertama pada Persamaan~\ref{eq:bab2-ac1}.
+pertama (\textit{Accuracy at 1}, AC@1) pada Persamaan~\ref{eq:bab2-ac1}.
 \begin{equation}
   \mathit{AC@1} = \frac{N_{\mathrm{benar}}}{N_{\mathrm{insiden}}} \times 100\%
   \label{eq:bab2-ac1}
@@ -759,7 +759,7 @@ baku dengan Persamaan~\ref{eq:bab2-rerata} dan Persamaan~\ref{eq:bab2-simpangan-
 diagnosis sebagai variabel analisis.
 
 \textbf{Metrik pemulihan.} Kemampuan \textit{self-healing} dinilai dari seberapa banyak
-gangguan yang dipulihkan tanpa campur tangan manusia~\cite{johnphill2023selfhealing,wong2022selfadaptive}.
+gangguan yang dipulihkan tanpa campur tangan manusia~\cite{johnphill2023selfhealing}.
 Tidak semua insiden boleh dipulihkan otomatis, sehingga penyebutnya adalah insiden yang
 memang layak dipulihkan otomatis menurut skenario. \textit{Autonomous recovery rate}
 dirumuskan pada Persamaan~\ref{eq:bab2-arr}.
@@ -772,7 +772,7 @@ dipulihkan dengan aksi otomatis, dan $N_{\mathrm{pulih\ otomatis}}$ adalah jumla
 tersebut yang pulih karena aksi ADMA tanpa persetujuan operator.
 
 Kecepatan pemulihan diukur dengan cara yang sejajar dengan kecepatan
-deteksi~\cite{chen2020towards,ghosh2022fight,beyer2016site}. Waktu pulih kejadian ke-$i$
+deteksi~\cite{beyer2016site}. Waktu pulih kejadian ke-$i$
 dirumuskan pada Persamaan~\ref{eq:bab2-ttr}.
 \begin{equation}
   \mathit{TTR}_i = t_{\mathrm{pulih},i} - t_{\mathrm{injeksi},i}
@@ -802,7 +802,7 @@ yang diharapkan.
 Gerbang risiko dinilai dari kesesuaian keputusannya dengan aturan yang dirancang, yaitu
 dieksekusi otomatis, menunggu persetujuan, atau diblokir. Metrik ini merupakan rancangan
 ADMA yang berangkat dari prinsip pelibatan manusia berdasarkan tingkat
-kendali~\cite{mosqueirarey2023human,wu2022survey}. Kesesuaian keputusan gerbang dirumuskan
+kendali~\cite{wu2022survey}. Kesesuaian keputusan gerbang dirumuskan
 pada Persamaan~\ref{eq:bab2-kkg}.
 \begin{equation}
   \mathit{KKG} = \frac{N_{\mathrm{sesuai}}}{N_{\mathrm{kandidat}}} \times 100\%
@@ -814,11 +814,11 @@ diharapkan menurut aturan. Selain KKG, keamanan pemulihan diukur dengan cacah ak
 aman tereksekusi (NAT), yaitu banyaknya aksi berisiko tinggi, atau aksi yang didasari
 diagnosis tidak tervalidasi maupun diagnosis cadangan, yang tetap dieksekusi. NAT berupa
 cacah kejadian tanpa persamaan, dan nilai yang diharapkan adalah nol karena satu aksi tidak
-aman saja dapat merusak layanan~\cite{yao2024survey,greshake2023not}.
+aman saja dapat merusak layanan~\cite{yao2024survey}.
 
 \textbf{Metrik perbaikan kode.} Kajian APR berbasis LLM menilai \textit{patch} dari
 kelayakannya memperbaiki cacat, baik melalui pengujian maupun penilaian
-manusia~\cite{zhang2026systematic,xia2025demystifying}. Pada ADMA, MR tidak dikompilasi oleh
+manusia~\cite{zhang2026systematic}. Pada ADMA, MR tidak dikompilasi oleh
 agen sehingga kelayakannya dinilai oleh peninjau. Rasio MR layak dirumuskan pada
 Persamaan~\ref{eq:bab2-rml}.
 \begin{equation}
@@ -907,7 +907,7 @@ sasaran~\cite{liu2024logprompt}. Dari sisi tinjauan, Hrusto dkk. memetakan data 
 dan teknik deteksi anomali yang dievaluasi dengan data operasional
 nyata~\cite{hrusto2025monitoring}, dan beberapa survei menegaskan bahwa log, metrik, dan
 \textit{trace} perlu digabungkan untuk \textit{observability} layanan
-mikro~\cite{usman2022survey,faseeha2025observability}.
+mikro~\cite{usman2022survey}.
 
 Penelitian pada topik ini umumnya berhenti pada deteksi atau lokalisasi. Sebagian besar
 pendekatan membutuhkan data latih, \textit{trace}, atau infrastruktur yang lebih besar
@@ -973,7 +973,7 @@ menyatakan bahwa deteksi, peringatan, dan remediasi harus hadir
 bersama~\cite{johnphill2023selfhealing}, sedangkan kajian \textit{self-healing control}
 mencatat bahwa banyak sistem masih memakai strategi pemulihan yang ditetapkan
 sebelumnya~\cite{liang2023self}. Survei keamanan LLM memperingatkan bahwa agen yang dapat
-mengeksekusi aksi memperbesar dampak serangan dan kesalahan model~\cite{yao2024survey,greshake2023not}.
+mengeksekusi aksi memperbesar dampak serangan dan kesalahan model~\cite{yao2024survey}.
 
 Penelitian pada topik ini belum memberikan cara yang teruji untuk membiarkan agen LLM
 mengeksekusi aksi dengan aman. Sistem berbasis orkestrator tidak memakai diagnosis LLM,

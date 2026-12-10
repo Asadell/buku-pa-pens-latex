@@ -46,7 +46,7 @@ yang berakar pada cacat kode sumber diteruskan ke Code Fix Agent, yang menelusur
 repositori GitLab dan membuat \textit{merge request} (MR) untuk ditinjau pengembang.
 
 Rangkaian tersebut mengikuti siklus MAPE-K (\textit{Monitor, Analyze, Plan, Execute,
-Knowledge}) pada sistem \textit{self-adaptive}~\cite{kephart2003vision,gheibi2020applying}.
+Knowledge}) pada sistem \textit{self-adaptive}~\cite{kephart2003vision}.
 Tahap \textit{Monitor} dijalankan oleh empat agen persepsi. Tahap \textit{Analyze}
 dijalankan oleh Reasoner, Alert Correlator, dan \textit{pipeline} RCA. Tahap \textit{Plan}
 berupa penyusunan kandidat aksi beserta penilaian risikonya oleh Safety Gate. Tahap
@@ -705,7 +705,7 @@ halaman Overview dan Gambar~\ref{fig:bab4-persetujuan-menunggu} untuk halaman Pe
 
 Agent yang dapat membaca log dan menjalankan aksi memiliki permukaan serangan yang perlu
 dibatasi, terutama karena isi log dapat memuat instruksi yang menyasar
-LLM~\cite{greshake2023not,das2025security}. Tabel~\ref{tab:bab3-risiko-mitigasi} merangkum
+LLM~\cite{greshake2023not}. Tabel~\ref{tab:bab3-risiko-mitigasi} merangkum
 risiko utama, mitigasi yang sudah diterapkan, dan sisa risiko yang diterima pada lingkup
 penelitian ini.
 
@@ -958,7 +958,7 @@ sebelum pengujian dijalankan agar target tidak menyesuaikan hasil.
 \end{table}
 
 Target AC@1 dan RML pada Tabel~\ref{tab:bab3-kriteria} disandingkan dengan capaian
-penelitian RCA berbasis LLM lain~\cite{roy2024exploring,chen2024automatic}, sedangkan target
+penelitian RCA berbasis LLM lain~\cite{roy2024exploring}, sedangkan target
 deteksi dan pemulihan mengikuti kebutuhan operasional, yaitu gangguan harus diketahui dan
 ditangani lebih cepat daripada pemeriksaan manual. Target NAT
 ditetapkan nol karena satu aksi tidak aman yang tereksekusi sudah cukup untuk menyatakan

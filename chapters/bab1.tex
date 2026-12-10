@@ -13,6 +13,8 @@
 %============================================================
 \chapter{PENDAHULUAN}
 \label{chap:bab1}
+% Paper FoodLAB sengaja dinomori [1] dan [2] (permintaan penulis).
+\nocite{saadah2026detecting,yulanda2025refactoring}
 
 \section{LATAR BELAKANG}
 \label{sec:bab1-latar-belakang}
@@ -45,42 +47,47 @@ FoodLAB dikembangkan secara estafet oleh beberapa generasi mahasiswa, padahal pe
 pengembang membuat pengetahuan tentang sistem ikut hilang dan menurunkan kualitas
 perangkat lunak~\cite{rashid2019systematic}. \textit{Technical debt}
 pada FoodLAB pun ikut berpindah tangan dari satu tim ke tim berikutnya~\cite{yulanda2025refactoring}.
-Generasi pertama FoodLAB (v1) dibangun dengan Laravel dan MySQL~\cite{foodlab2026infrav1}.
+Upaya \textit{refactoring} lapisan layanan pada \textit{backend} Laravel FoodLAB juga
+menunjukkan bahwa \textit{coupling} dan kompleksitas dapat sekadar berpindah ke kelas hasil
+ekstraksi alih-alih berkurang~\cite{saadah2026detecting}.
+Generasi pertama FoodLAB (v1) dibangun dengan Laravel dan MySQL.
 Generasi kedua (FoodLAB v2) ditulis ulang dengan ASP.NET Core 9 dalam bentuk
 \textit{modular monolith}, didukung PostgreSQL 18, Redis, dan MinIO yang masing-masing
-berjalan sebagai \textit{container} Docker~\cite{foodlab2026deploy}. FoodLAB v2 mulai
+berjalan sebagai \textit{container} Docker. FoodLAB v2 mulai
 dijalankan di lingkungan \textit{staging} sejak 8 September 2026, sementara FoodLAB v1
-masih berjalan dan melayani pengguna~\cite{foodlab2026deploy}. Penulis tergabung dalam
+masih berjalan dan melayani pengguna. Penulis tergabung dalam
 tim FoodLAB sebagai DevOps sekaligus pengembang \textit{backend} yang mengelola server
 FoodLAB, sehingga masalah yang diangkat pada proyek akhir ini berasal dari kebutuhan
-operasional yang dihadapi langsung~\cite{foodlab2026deploy}.
+operasional yang dihadapi langsung.
 
-% TODO-KONFIRMASI K4: izin pembimbing industri untuk mengutip INFRA_OVERVIEW.md (v1)
-% dan CATATAN-OPERASI-9-10-NOV-2026.md (v2) sebagai bukti masalah.
-Catatan operasional FoodLAB menunjukkan bahwa masalah tersebut benar terjadi pada objek
-penelitian ini~\cite{foodlab2026infrav1}\todo{KONFIRMASI K4: izin mengutip catatan insiden FoodLAB}.
-Catatan infrastruktur FoodLAB v1 mencatat delapan insiden pada 14 Juni 2026, antara lain
-galat 502 karena \textit{reverse proxy} tidak tergabung ke jaringan Docker yang baru,
-berkas unggahan yang tidak dapat diakses karena \textit{symbolic link} hilang, dan galat
-500 pada proses masuk setelah \textit{cache} konfigurasi dibuat ulang~\cite{foodlab2026infrav1}.
-Seluruh insiden tersebut ditelusuri dan diperbaiki secara manual oleh
-pengelola~\cite{foodlab2026infrav1}. Catatan operasi FoodLAB v2 pada 9 sampai 10 November
-2026 memuat kejadian serupa: server \textit{staging} lama tidak dapat dihubungi melalui
-SSH maupun API sehingga harus dibangun ulang di server baru, dan identitas migrasi basis
-data yang kembar membuat migrasi normalisasi nomor telepon pada dua modul dianggap sudah
-dijalankan lalu dilewati, yang baru terungkap ketika \textit{pipeline} pengujian
-gagal~\cite{foodlab2026operasi}. Selain itu, pemeriksaan kesehatan
+% Temuan operasional FoodLAB adalah pengalaman langsung penulis, sengaja tanpa sitasi.
+Masalah-masalah tersebut benar-benar terjadi pada FoodLAB.
+% TODO-SMTP: pastikan versi FoodLAB yang terdampak.
+Layanan email SMTP FoodLAB beberapa kali berhenti karena akun email pada penyedia
+\textit{hosting} ditangguhkan. Gangguan terakhir baru diketahui
+pada 17 November 2026, bertepatan dengan kegiatan Pameran Inovasi dan Teknologi Vokasi (PENSASI),
+setelah peserta melaporkan tidak dapat melakukan registrasi akun.
+Pemulihannya tidak dapat dilakukan secara otomatis karena akun email harus diaktifkan
+kembali secara manual melalui panel penyedia \textit{hosting}, sehingga layanan baru
+pulih pada hari yang sama setelah laporan tersebut masuk. Pada FoodLAB v2, gangguan
+serupa terjadi pada 27 November 2026, ketika \textit{image} \textit{backend} baru yang membawa susunan migrasi basis data hasil penyusunan ulang terpasang otomatis di
+server \textit{staging}, padahal basis data di server tersebut masih memakai skema
+lama. Akibatnya, \textit{container} API gagal dijalankan dan
+terus mengulang proses \textit{restart} sampai gangguan tersebut diketahui dan
+diperbaiki secara manual pada hari yang sama. Pola kegagalan
+yang sama terulang pada 7 Desember 2026. Kejadian ini sejalan
+dengan temuan bahwa pembaruan perangkat lunak pada sistem yang sedang berjalan rawan gagal
+dan dapat meninggalkan sistem dalam kondisi tidak layak~\cite{sun2018r2c}. Selain itu,
+pemeriksaan kesehatan
 (\textit{health check}) \textit{container} API FoodLAB v2 hanya memeriksa apakah
-\textit{port} layanan terbuka~\cite{foodlab2026deploy}. Pemeriksaan kesehatan semacam ini
+\textit{port} layanan terbuka. Pemeriksaan kesehatan semacam ini
 memang standar pada infrastruktur \textit{cloud}, tetapi umumnya tidak mendeteksi
 kesalahan perangkat lunak dan konfigurasi~\cite{sun2018r2c}. Akibatnya, \textit{worker}
 latar belakang yang berhenti di dalam proses API tidak tercermin pada status
 \textit{container}, yang tetap tercatat sehat selama \textit{port} tersebut masih
-terbuka~\cite{foodlab2026deploy}.
-Log FoodLAB v2 memang sudah dikirim ke Loki, dapat dilihat melalui Grafana, dan galat
-tertentu memicu peringatan ke Telegram~\cite{foodlab2026deploy}. Namun, log dan
-peringatan saja belum memberikan diagnosis, sehingga penelusuran akar masalah dan pemulihan tetap dikerjakan
-manual~\cite{usman2022survey}.
+terbuka.
+Log dan peringatan yang tersedia juga belum memberikan diagnosis, sehingga penelusuran
+akar masalah dan pemulihan tetap dikerjakan manual~\cite{usman2022survey}.
 
 Beberapa pendekatan sudah tersedia untuk mengurangi kerja manual tersebut, tetapi
 masing-masing memiliki keterbatasan~\cite{notaro2021survey}. Mekanisme
@@ -96,8 +103,8 @@ Analysis} (RCA) karena mampu membaca log, metrik, dan konteks insiden dalam baha
 alami~\cite{zhang2025aiops}. Agen berbasis LLM bahkan dapat memanggil alat eksternal
 untuk mengumpulkan bukti secara bertahap~\cite{qin2025tool}. Namun,
 evaluasi RCA berbasis LLM yang dilaporkan umumnya memakai insiden dari layanan
-\textit{cloud} berskala besar~\cite{zhang2025aiops},
-bukan dari sistem kecil yang dijalankan dengan Docker pada satu \textit{host}. Selain
+\textit{cloud} berskala besar, bukan dari sistem kecil yang dijalankan dengan Docker pada
+satu \textit{host}~\cite{zhang2025aiops}. Selain
 itu, memasukkan seluruh log dan metrik ke dalam satu \textit{prompt} memperpanjang
 konteks yang harus diproses, padahal kemampuan LLM memanfaatkan informasi yang relevan
 menurun pada konteks yang panjang~\cite{liu2024lost}. LLM juga dapat menghasilkan
@@ -109,8 +116,9 @@ pengaman dan tanpa keterlibatan manusia berisiko menimbulkan kerusakan baru pada
 yang sedang dipulihkan~\cite{yao2024survey}.
 
 Berdasarkan kondisi tersebut, proyek akhir ini mengembangkan \textit{Agentic DevOps
-Monitoring Agents} (ADMA), sistem agen pemantauan berbasis LLM~\cite{wang2024survey} yang
-berjalan langsung di \textit{host} Docker tempat \textit{backend} FoodLAB beroperasi.
+Monitoring Agents} (ADMA), sistem agen pemantauan berbasis LLM yang
+berjalan langsung di \textit{host} Docker tempat \textit{backend} FoodLAB
+beroperasi~\cite{wang2024survey}.
 ADMA mendeteksi gangguan dari metrik, log, dan sumber daya \textit{container} untuk
 meningkatkan \textit{observability} sistem~\cite{soldani2023anomaly}.
 Akar masalah didiagnosis melalui investigasi bertahap dengan pemanggilan alat, dan
@@ -142,7 +150,7 @@ membuka log, metrik, dan kondisi basis data satu per satu, padahal gejala kegaga
 sering muncul di komponen yang bukan sumbernya~\cite{zhou2021fault}. Bila tugas ini
 diserahkan kepada LLM tanpa penyaringan awal, seluruh data dan alat investigasi akan
 dikirim ke model, sehingga konsumsi \textit{token} membengkak dan diagnosis yang
-dihasilkan belum tentu didukung bukti~\cite{zhang2025aiops,ji2023survey}.
+dihasilkan belum tentu didukung bukti~\cite{zhang2025aiops}.
 
 Ketiga, pemulihan gangguan sederhana seperti \textit{container} yang berhenti masih
 menunggu operator, sedangkan otomasi pemulihan tanpa pengaman dapat mengeksekusi aksi
@@ -201,9 +209,9 @@ Agar penelitian terfokus, proyek akhir ini menetapkan batasan masalah sebagai be
         diusulkan sebagai langkah manual. Status pulih ditetapkan dari
         \textit{container} yang kembali berstatus \texttt{running} ditambah pemeriksaan
         \textit{health endpoint} oleh penguji.
-  \item Penalaran memakai satu provider LLM selama evaluasi utama
-        (Claude Sonnet 5.5 dari Anthropic); perbandingan antarprovider tidak
-        termasuk evaluasi.
+  \item Penalaran memakai satu model LLM selama evaluasi utama, yaitu Claude
+        Sonnet 5.5 dari Anthropic atau Gemini Hydrogen dari Google; perbandingan
+        antarprovider tidak termasuk evaluasi.
   \item \textit{Merge request} hanya dibuat ke repositori GitLab yang dipetakan
         (\textit{fork} atau \textit{branch} uji), tidak pernah digabungkan otomatis, dan
         tidak dikompilasi atau diuji oleh agen; kelayakannya dinilai oleh peninjau
@@ -233,10 +241,10 @@ manusia. Tujuan tersebut dirinci sejajar dengan rumusan masalah sebagai berikut:
         palsu per jam.
   \item Menerapkan \textit{pipeline} RCA berbasis bukti (Alert Correlator, Pre-Filter,
         investigasi ber-\textit{tool}, Claim Validator, dan eskalasi adaptif) yang
-        menghasilkan diagnosis akar masalah, diukur dengan akurasi akar masalah peringkat
-        pertama (AC@1) terhadap
-        \textit{ground truth} dan rasio penghematan \textit{token} dibandingkan
-        investigasi tanpa Pre-Filter.
+        menghasilkan diagnosis akar masalah, diukur dengan persentase insiden yang akar
+        masalahnya didiagnosis tepat sesuai penyebab gangguan yang diinjeksikan dan
+        rasio penghematan \textit{token}
+        dibandingkan investigasi tanpa Pre-Filter.
   \item Menerapkan gerbang risiko berlapis (Safety Gate) dan Docker Executor yang
         memulihkan gangguan secara otomatis, diukur dengan \textit{autonomous recovery
         rate}, MTTR, \textit{action success rate}, kesesuaian keputusan gerbang, dan
