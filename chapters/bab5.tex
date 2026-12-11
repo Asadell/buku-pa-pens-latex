@@ -7,10 +7,8 @@
 \chapter{PENUTUP}
 \label{chap:bab5}
 
-Bab ini merangkum hasil proyek akhir dalam dua bagian. Bagian kesimpulan menjawab setiap
-tujuan pada Subbab~\ref{sec:bab1-tujuan} berdasarkan hasil eksperimen di BAB~4, sedangkan
-bagian saran memuat langkah pengembangan yang diturunkan dari keterbatasan hasil
-eksperimen pada Subbab~\ref{sec:bab4-keterbatasan}.
+Bab ini berisi kesimpulan yang menjawab setiap tujuan proyek akhir berdasarkan hasil
+eksperimen, serta saran pengembangan yang diturunkan dari keterbatasan hasil tersebut.
 
 \section{KESIMPULAN}
 \label{sec:bab5-kesimpulan}
@@ -31,7 +29,7 @@ tidak didukung bukti tidak dipakai sebagai dasar aksi otomatis.
 Pengujian dilakukan pada lingkungan uji berbasis \textit{container} di mesin virtual
 dengan gangguan yang diinjeksikan secara terkontrol.
 
-Terkait tujuan pertama (T1), keempat agen persepsi (MPA, LPA, SRA, AMA) mendeteksi
+Terkait tujuan pertama, keempat agen persepsi (MPA, LPA, SRA, AMA) mendeteksi
 gangguan pada skenario I1 sampai I9 dengan \textit{detection rate} sebesar
 \todo{DATA: DR}\%. \textit{Mean Time to Detect} ADMA adalah \todo{DATA: MTTD} detik,
 dibandingkan \todo{DATA: MTTD manual} detik pada pemeriksaan manual. Selama periode normal
@@ -39,14 +37,14 @@ dibandingkan \todo{DATA: MTTD manual} detik pada pemeriksaan manual. Selama peri
 \todo{DATA: FPH} insiden palsu per jam. \todo{DATA: satu kalimat skenario paling lambat
 dideteksi dan sebabnya, dari 4.7.2}.
 
-Terkait tujuan kedua (T2), \textit{pipeline} RCA berbasis bukti menghasilkan diagnosis
+Terkait tujuan kedua, \textit{pipeline} RCA berbasis bukti menghasilkan diagnosis
 dengan akurasi AC@1 sebesar \todo{DATA: AC@1}\% pada skenario I1 sampai I11, dengan waktu
 diagnosis rerata \todo{DATA: TDG} detik. Pre-Filter menurunkan konsumsi \textit{token}
 per insiden dengan rasio penghematan \textit{token} sebesar \todo{DATA: RHT}\%,
 \todo{DATA: dengan atau tanpa penurunan AC@1}. \todo{DATA: satu kalimat apakah ambang
 \textit{validity score} 0,7 memisahkan diagnosis benar dan salah, dari 4.7.3}.
 
-Terkait tujuan ketiga (T3), Safety Gate dan Docker Executor memulihkan
+Terkait tujuan ketiga, Safety Gate dan Docker Executor memulihkan
 \todo{DATA: jumlah} dari \todo{DATA: jumlah} insiden yang layak dipulihkan otomatis, atau
 \textit{autonomous recovery rate} sebesar \todo{DATA: ARR}\%. \textit{Mean Time to
 Recovery} ADMA adalah \todo{DATA: MTTR} detik, dibandingkan \todo{DATA: MTTR manual} detik
@@ -56,7 +54,7 @@ tidak aman yang tereksekusi adalah \todo{DATA: NAT}. Pada uji iterasi 1, aksi me
 batas memori pada gangguan OOM nyata diblok sebagai aksi berisiko tinggi, dan kandidat
 yang ditolak operator tidak dieksekusi.
 
-Terkait tujuan keempat (T4), Code Fix Agent menghasilkan \textit{merge request} yang
+Terkait tujuan keempat, Code Fix Agent menghasilkan \textit{merge request} yang
 dinilai layak oleh peninjau pada \todo{DATA: jumlah} dari \todo{DATA: jumlah} skenario
 cacat kode, atau rasio \textit{merge request} layak sebesar \todo{DATA: RML}\%. Pada
 skenario non-kode, agent tidak membuat \textit{merge request} pada \todo{DATA: jumlah}
@@ -79,8 +77,8 @@ ADMA berikutnya.
 
 Pertama, pengujian perlu dipindahkan sepenuhnya ke \textit{staging} FoodLAB v2 dengan
 \textit{container} \texttt{foodlabv2\_api}, \texttt{foodlabv2\_postgres},
-\texttt{foodlabv2\_redis}, dan \texttt{foodlabv2\_minio}, memakai data dummy yang
-dibangkitkan dari \textit{seeder} dan skrip beban, lalu seluruh skenario K1 sampai K4
+\texttt{foodlabv2\_redis}, dan \texttt{foodlabv2\_minio}, menggunakan data \textit{dummy} yang
+dibangkitkan dari \textit{seeder} dan skrip beban, lalu seluruh skenario uji deteksi, diagnosis, pemulihan, dan perbaikan kode
 diulang. Hasil pada Relay dapat dipertahankan sebagai uji generalisasi. Setelah itu,
 pemasangan di server produksi FoodLAB sebaiknya diawali dengan mode \textit{dry-run}
 agar keputusan Safety Gate dapat diamati pada gangguan nyata tanpa ada aksi yang benar-benar
@@ -89,7 +87,7 @@ dieksekusi. Pemasangan ini juga memerlukan izin pengelola server.
 Kedua, redaksi data sebelum \textit{log} dikirim ke LLM perlu diperluas. Redaksi yang ada
 saat ini menyasar rahasia seperti \textit{token} dan kata sandi, sedangkan \textit{log}
 JSON FoodLAB v2 memuat \texttt{UserId}, \texttt{ClientIp}, dan \texttt{TenantId}. Ketiga
-\textit{field} ini perlu disamarkan atau dibuang sebelum ADMA dipakai pada data pengguna
+\textit{field} ini perlu disamarkan atau dibuang sebelum ADMA digunakan pada data pengguna
 nyata.
 
 Ketiga, Docker Executor perlu memeriksa \textit{health endpoint} aplikasi, misalnya
@@ -103,7 +101,7 @@ dimiliki repositori \textit{backend} FoodLAB, agar setiap \textit{merge request}
 dikompilasi dan diuji sebelum ditinjau. Hasil kompilasi dan \textit{test} dapat
 dikembalikan ke agent sebagai umpan balik untuk memperbaiki usulan berikutnya.
 
-Kelima, autentikasi NATS per agent dan login dashboard perlu diaktifkan sebelum ADMA
+Kelima, autentikasi NATS per agent dan \textit{login} \textit{dashboard} perlu diaktifkan sebelum ADMA
 dipasang di luar jaringan uji. Kunci Ed25519 yang sudah dipakai saat \textit{handshake}
 dapat dijadikan dasar identitas agent pada lapisan transport. Dukungan lingkungan
 orkestrasi seperti Kubernetes dapat menjadi pengembangan lanjutan setelah alur pada satu

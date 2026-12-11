@@ -6,16 +6,9 @@
 \chapter{KAJIAN PUSTAKA}
 \label{chap:bab2}
 
-Bab ini menyajikan landasan kajian untuk proyek akhir ADMA dalam tiga bagian. Subbab~\ref{sec:bab2-permasalahan}
-menguraikan permasalahan pengoperasian \textit{backend} FoodLAB secara lebih rinci daripada
-Subbab~\ref{sec:bab1-permasalahan}, dengan urutan yang sejajar dengan keempat rumusan masalah.
-Subbab~\ref{sec:bab2-teori} membahas teori penunjang beserta alasan setiap konsep dipakai,
-mulai dari \textit{observability}, sumber telemetri \textit{container}, AIOps, agen berbasis
-\textit{Large Language Model} (LLM), keamanan, \textit{self-healing}, perbaikan program
-otomatis, komunikasi pesan, teknologi implementasi, sampai definisi dan persamaan metrik
-evaluasi. Subbab~\ref{sec:bab2-penelitian-terkait} mengulas penelitian terkait per topik,
-membandingkannya dalam satu tabel, lalu merumuskan celah penelitian yang dijawab oleh
-rancangan pada Bab~\ref{chap:bab3}.
+Bab ini menguraikan permasalahan operasional \textit{backend} FoodLAB secara lebih rinci,
+teori penunjang yang menjadi dasar rancangan ADMA, serta penelitian terkait yang menjadi
+pembanding dan sumber celah penelitian.
 
 %============================================================
 \section{DESKRIPSI PERMASALAHAN}
@@ -55,21 +48,23 @@ berdasarkan dokumen operasi tim FoodLAB.
     \textit{Container} & Peran dalam layanan \\
     \texttt{foodlabv2\_api} & API ASP.NET Core 9 yang memuat seluruh modul bisnis dan
       sejumlah \textit{background worker} di dalam satu proses \\
-    \texttt{foodlabv2\_admin} & Aplikasi web admin berbasis React \\
+    \texttt{foodlabv2\_admin} & Aplikasi \textit{web} admin berbasis React \\
     \texttt{foodlabv2\_postgres} & Basis data utama PostgreSQL 18 \\
     \texttt{foodlabv2\_redis} & \textit{Cache} dan penyimpanan data sementara berbasis Redis \\
     \texttt{foodlabv2\_minio} & Penyimpanan objek (berkas unggahan seperti foto menu) berbasis MinIO \\
-    \texttt{foodlabv2\_watchtower} & Pembaru otomatis yang menarik \textit{image} terbaru dari
-      \textit{registry} lalu menjalankan ulang \textit{container} yang berubah \\
   \end{tblr}
 \end{table}
 
 Berdasarkan Tabel~\ref{tab:bab2-komponen-foodlab}, layanan FoodLAB v2 bergantung pada
 beberapa \textit{container} yang saling terhubung. Kegagalan pada basis data, \textit{cache},
-atau penyimpanan objek tidak selalu tampak pada \textit{container} yang gagal, tetapi muncul
-sebagai galat di \textit{container} API yang memanggilnya. Watchtower juga membuat versi
-aplikasi dapat berubah tanpa tindakan operator, sehingga perubahan versi menjadi salah satu
-kemungkinan penyebab gangguan yang perlu ditelusuri. Untuk pemantauan, server FoodLAB sudah
+atau penyimpanan objek tidak selalu tampak pada \textit{container} yang gagal, tetapi justru
+muncul sebagai \textit{error} pada log \textit{container} API yang memanggilnya,
+misalnya koneksi ditolak atau permintaan melewati batas waktu. Pembaruan versi juga berjalan
+otomatis. Setiap perubahan kode dibangun menjadi \textit{image} baru oleh GitLab CI, lalu
+GitLab CI memicu \textit{webhook} ke Komodo untuk memasang \textit{image} tersebut. Di server
+\textit{staging} pemasangan berlangsung tanpa tindakan operator, sedangkan di server produksi
+pemasangan dipicu manual. Akibatnya, perubahan versi menjadi salah satu kemungkinan penyebab
+gangguan yang perlu ditelusuri. Untuk pemantauan, server FoodLAB sudah
 memiliki tumpukan Grafana dan Loki, dan log FoodLAB v2 produksi dikirim ke Loki. Tumpukan ini
 memenuhi pilar log dari \textit{observability}~\cite{usman2022survey}, tetapi hanya
 menyediakan data untuk dibaca. Penafsiran data, penentuan akar masalah, dan tindakan
@@ -91,8 +86,7 @@ Gambar~\ref{fig:bab2-alur-insiden-manual} memperlihatkan bahwa setiap tahap berg
 kehadiran dan pengalaman orang. Gangguan baru ditangani setelah seseorang menyadarinya,
 penelusuran dilakukan dengan membuka sumber data satu per satu, pemulihan menunggu operator
 masuk ke server, dan perbaikan kode menunggu pengembang yang memahami bagian kode yang rusak.
-Keempat titik ini diuraikan pada Subbab~\ref{sec:bab2-masalah-deteksi} sampai
-Subbab~\ref{sec:bab2-masalah-kode}.
+Keempat titik tersebut diuraikan sebagai berikut.
 
 \subsection{Deteksi Gangguan yang Bergantung pada Pemeriksaan Manual}
 \label{sec:bab2-masalah-deteksi}
@@ -101,11 +95,11 @@ Studi insiden produksi menunjukkan bahwa sebagian insiden berlangsung lama karen
 pemantauan yang ada gagal mendeteksinya dengan cepat, dan sebagian lain baru diketahui dari
 laporan pengguna~\cite{ghosh2022fight}. Kondisi serupa terjadi pada FoodLAB. Grafana dan Loki
 menampilkan log, tetapi tidak ada komponen yang terus-menerus menafsirkan log tersebut dan
-menandai pola galat. Pemeriksaan kesehatan bawaan \textit{container} API hanya memastikan
+menandai pola \textit{error}. Pemeriksaan kesehatan bawaan \textit{container} API hanya memastikan
 \textit{port} terbuka, sehingga \textit{worker} latar belakang yang berhenti di dalam proses
 tidak mengubah status \textit{container}. Gangguan semacam ini hanya dapat dikenali dari log
 dan perilaku aplikasi. Analisis log otomatis memang dapat membantu, tetapi pendekatan berbasis
-pembelajaran mesin membutuhkan tahapan \textit{parsing}, representasi, dan pelatihan yang
+\textit{machine learning} membutuhkan tahapan \textit{parsing} log, representasi fitur, dan pelatihan model yang
 tidak sederhana~\cite{he2022survey}. Di sisi lain, deteksi yang terlalu sensitif menghasilkan
 banyak peringatan yang tidak dapat ditindaklanjuti dan membuat operator mengabaikan
 peringatan~\cite{voutsas2024mitigating}. Permasalahan pertama karena itu menyangkut dua hal
@@ -116,12 +110,12 @@ insiden palsu saat sistem normal harus tetap rendah.
 \label{sec:bab2-masalah-diagnosis}
 
 Setelah gangguan terdeteksi, operator harus menemukan penyebabnya. Survei industri tentang
-kegagalan sistem berbasis layanan menunjukkan bahwa kegagalan sering merambat antarlayanan,
+kegagalan pada sistem \textit{microservice} menunjukkan bahwa kegagalan sering merambat antarlayanan,
 sehingga gejala muncul di komponen yang bukan sumber masalah dan proses \textit{debugging}
 memakan waktu lama~\cite{zhou2021fault}. Teknik \textit{Root Cause Analysis} (RCA) yang ada
 menggabungkan log, metrik, dan \textit{trace}, tetapi masing-masing sumber hanya menangkap
-sebagian perilaku sistem~\cite{soldani2023anomaly}. Pada FoodLAB, basis data yang berhenti
-akan tampak sebagai galat koneksi di log API, sehingga operator yang hanya membaca log API
+sebagian perilaku sistem~\cite{soldani2023anomaly}. Pola yang sama berlaku pada FoodLAB yang terdiri atas
+beberapa \textit{container} yang saling bergantung: basis data yang mati akan tampak sebagai \textit{error} koneksi di log API, sehingga operator yang hanya membaca log API
 dapat salah menyimpulkan bahwa API yang rusak.
 
 LLM menawarkan cara baru untuk membaca sinyal yang tersebar tersebut, karena dapat menafsirkan
@@ -138,12 +132,13 @@ lebih hemat.
 
 Banyak gangguan pada sistem berbasis \textit{container} dapat dipulihkan dengan aksi
 sederhana, misalnya menjalankan kembali \textit{container} yang berhenti. Kajian
-\textit{self-healing} menyebut bahwa fungsi pemulihan otomatis baru bermakna bila deteksi,
-peringatan, dan remediasi bekerja bersama~\cite{johnphill2023selfhealing}. Pada FoodLAB,
+\textit{self-healing} menyebut bahwa pemulihan otomatis hanya efektif bila deteksi,
+peringatan, dan remediasi berjalan sebagai satu rangkaian, karena aksi pemulihan yang cepat
+tidak banyak membantu jika gangguan terlambat diketahui~\cite{johnphill2023selfhealing}. Pada FoodLAB,
 aksi sederhana tersebut tetap menunggu operator masuk ke server, sehingga waktu pulih
 bergantung pada ketersediaan orang. Sebaliknya, menyerahkan keputusan aksi kepada LLM
-membawa risiko baru. LLM dapat menghasilkan keluaran yang tidak didukung data dan rentan
-terhadap serangan yang memanipulasi instruksinya~\cite{yao2024survey}. Akibatnya, sebuah
+membawa risiko baru. LLM dapat mengalami halusinasi dan rentan terhadap
+\textit{prompt injection}~\cite{yao2024survey}. Akibatnya, sebuah
 agen dapat mengeksekusi aksi yang tidak perlu atau berbahaya, misalnya menjalankan ulang
 basis data yang sebenarnya sehat. Permasalahan ketiga adalah bagaimana memulihkan gangguan
 secara otomatis tanpa mengeksekusi aksi berisiko tinggi maupun aksi yang didasari diagnosis
@@ -157,7 +152,7 @@ karena akarnya berada pada cacat kode sumber, misalnya \textit{null reference} p
 \textit{endpoint}. Perbaikannya membutuhkan pemahaman terhadap kode, sedangkan pada FoodLAB
 pemahaman itu ikut berpindah setiap kali tim berganti~\cite{yulanda2025refactoring}. Kajian
 sistematis tentang LLM dalam rekayasa perangkat lunak menunjukkan bahwa LLM sudah banyak
-dipakai untuk lokalisasi cacat dan perbaikan program~\cite{hou2024large}. Meski demikian,
+digunakan untuk menemukan letak cacat pada kode dan memperbaikinya~\cite{hou2024large}. Meski demikian,
 perubahan kode yang dihasilkan model tetap perlu ditinjau manusia sebelum masuk ke kode
 produksi. Permasalahan keempat adalah bagaimana menyusun usulan perbaikan kode yang dapat
 langsung ditinjau, lengkap dengan alasan dan bukti, dalam bentuk \textit{merge request}
@@ -167,30 +162,21 @@ langsung ditinjau, lengkap dengan alasan dan bukti, dalam bentuk \textit{merge r
 \section{TEORI PENUNJANG}
 \label{sec:bab2-teori}
 
-Teori penunjang pada subbab ini dikelompokkan menjadi lima kelompok. Kelompok pertama
-membahas konsep operasi, yaitu \textit{observability}, sumber telemetri \textit{container},
-dan pemantauan basis data (Subbab~\ref{sec:bab2-observability} sampai
-Subbab~\ref{sec:bab2-postgresql}). Kelompok kedua membahas kecerdasan buatan untuk operasi,
-yaitu AIOps, agen berbasis LLM, dan halusinasi (Subbab~\ref{sec:bab2-aiops} sampai
-Subbab~\ref{sec:bab2-halusinasi}). Kelompok ketiga membahas keamanan dan keandalan aksi
-otomatis, termasuk \textit{self-healing} dan perbaikan program otomatis
-(Subbab~\ref{sec:bab2-keamanan} sampai Subbab~\ref{sec:bab2-apr}). Kelompok keempat membahas
-komunikasi pesan dan teknologi implementasi (Subbab~\ref{sec:bab2-pesan} dan
-Subbab~\ref{sec:bab2-teknologi}). Kelompok terakhir mendefinisikan metrik evaluasi beserta
-persamaannya (Subbab~\ref{sec:bab2-metrik}). Setiap teori disertai alasan pemakaiannya pada
-ADMA.
+Teori penunjang berikut diurutkan dari pemantauan sistem, kecerdasan buatan untuk operasi,
+risiko penggunaan LLM, pemulihan otomatis, perbaikan program otomatis, sistem pesan
+(\textit{messaging}), hingga teknologi implementasi dan metrik evaluasi.
 
 \subsection{\textit{Observability} dan Manajemen Insiden}
 \label{sec:bab2-observability}
 
 \textit{Observability} adalah kemampuan untuk memahami keadaan internal sistem dari data yang
 dipancarkannya saat berjalan~\cite{usman2022survey}. Data tersebut lazim dibagi menjadi tiga
-pilar. Log mencatat kejadian diskret dalam bentuk teks, metrik mencatat nilai numerik dari
-waktu ke waktu seperti pemakaian CPU dan memori, dan \textit{trace} mencatat perjalanan satu
-permintaan melintasi beberapa layanan~\cite{faseeha2025observability}.
+pilar. Log mencatat setiap peristiwa yang terjadi dalam bentuk teks, metrik mencatat nilai numerik dari
+waktu ke waktu seperti penggunaan CPU dan memori, dan \textit{trace} mencatat perjalanan satu
+permintaan (\textit{request}) melintasi beberapa layanan~\cite{faseeha2025observability}.
 Ketiga pilar saling melengkapi karena tiap pilar hanya memperlihatkan sebagian perilaku
-sistem~\cite{faseeha2025observability}. ADMA memakai log dan metrik, ditambah peristiwa
-\textit{container} dan statistik basis data, tetapi tidak memakai \textit{trace}. Analisis
+sistem~\cite{faseeha2025observability}. ADMA menggunakan log dan metrik, ditambah peristiwa
+\textit{container} dan statistik basis data, tetapi tidak menggunakan \textit{trace}. Analisis
 \textit{trace} terdistribusi menuntut instrumentasi pada setiap layanan dan masih menghadapi
 tantangan volume data serta pengolahan otomatis~\cite{bento2021automated}, sedangkan FoodLAB
 v2 berbentuk \textit{modular monolith} sehingga sebagian besar alur permintaan terjadi di
@@ -199,10 +185,11 @@ dalam satu proses.
 Data \textit{observability} dimanfaatkan dalam manajemen insiden. Studi di Microsoft
 menggambarkan siklus insiden sebagai rangkaian deteksi, triase, diagnosis, dan mitigasi,
 dengan tantangan utama berupa ketergantungan layanan yang tidak lengkap dan penilaian
-kesehatan sumber daya yang tidak presisi~\cite{chen2020towards}. Dua ukuran yang sering dipakai
-dalam praktik keandalan situs (\textit{Site Reliability Engineering}) adalah lamanya waktu
-sampai gangguan diketahui dan lamanya waktu sampai layanan pulih~\cite{beyer2016site}. Kedua
-ukuran ini dirumuskan sebagai MTTD dan MTTR pada Subbab~\ref{sec:bab2-metrik}.
+kesehatan sumber daya yang tidak presisi~\cite{chen2020towards}. Dua ukuran yang sering digunakan
+dalam \textit{Site Reliability Engineering} (SRE) adalah waktu sampai gangguan
+terdeteksi dan waktu sampai layanan pulih~\cite{beyer2016site}. Kedua
+ukuran ini dikenal sebagai \textit{Mean Time to Detect} (MTTD) dan \textit{Mean Time to
+Recovery} (MTTR), yang rumusnya dibahas pada bagian metrik evaluasi.
 
 Pemantauan yang menghasilkan terlalu banyak peringatan menimbulkan \textit{alert fatigue},
 yaitu keadaan ketika operator tidak lagi menanggapi peringatan karena sebagian besar tidak
@@ -233,16 +220,16 @@ diketahui tanpa menunggu siklus pemeriksaan berikutnya.
 Docker memiliki dua mekanisme pemulihan bawaan. \textit{Restart policy} menjalankan ulang
 \textit{container} yang berhenti sesuai kebijakan seperti \texttt{on-failure} atau
 \texttt{unless-stopped}~\cite{dockerrestart}. Instruksi \texttt{HEALTHCHECK} menjalankan
-perintah berkala di dalam \textit{container} dan menandainya \textit{healthy} atau
+perintah pemeriksaan secara berkala di dalam \textit{container} dan menandainya \textit{healthy} atau
 \textit{unhealthy}~\cite{dockerfileref}. Kedua mekanisme ini terbatas. \textit{Restart
 policy} tidak membedakan penyebab kegagalan, sehingga \textit{container} yang gagal karena
 konfigurasi salah akan terus dijalankan ulang. Keterbatasan serupa pada mekanisme pemulihan
 bawaan orkestrator juga ditunjukkan pada Kubernetes~\cite{vayghan2021kubernetes}. Status
-\textit{health check} pun hanya sebaik perintah yang diperiksanya, seperti terlihat pada
+\textit{health check} pun hanya mencerminkan hal yang diperiksa, seperti pada
 FoodLAB yang hanya memeriksa \textit{port}. Untuk mengenali hubungan antar-\textit{container},
 ADMA membaca metadata Docker Compose, yaitu nama proyek, nama layanan, dependensi
 (\texttt{depends\_on}), dan label yang dipasang pada layanan~\cite{dockercomposeservices}.
-Selain dari Docker, metrik \textit{host} seperti pemakaian CPU, memori, dan disk dibaca dari
+Selain dari Docker, metrik \textit{host} seperti penggunaan CPU, memori, dan disk dibaca dari
 sistem berkas \texttt{/proc} milik \textit{kernel} Linux.
 
 Agen pemantau perlu tetap berjalan ketika \textit{container} yang dipantaunya bermasalah.
@@ -272,7 +259,7 @@ Ekstensi \texttt{pg\_stat\_statements} mencatat statistik perencanaan dan ekseku
 \textit{query}, seperti jumlah eksekusi dan total waktu, yang diagregasi per bentuk
 \textit{query}~\cite{pgstatstatements}. Data ini bersifat kumulatif, sehingga lebih tepat
 untuk investigasi setelah insiden terdeteksi daripada untuk deteksi. Perbedaan sifat inilah
-yang menjadi alasan ADMA memakai \texttt{pg\_stat\_activity} pada tahap deteksi dan
+yang menjadi alasan ADMA menggunakan \texttt{pg\_stat\_activity} pada tahap deteksi dan
 menyediakan \texttt{pg\_stat\_statements} serta pemeriksaan \textit{lock} sebagai alat
 investigasi pada tahap diagnosis.
 
@@ -280,16 +267,16 @@ investigasi pada tahap diagnosis.
 \label{sec:bab2-aiops}
 
 \textit{Artificial Intelligence for IT Operations} (AIOps) adalah penerapan analitik data dan
-pembelajaran mesin untuk mengotomasi tugas operasi TI~\cite{diazdearcaya2024joint}. Survei
+\textit{machine learning} untuk mengotomasi tugas operasi TI~\cite{diazdearcaya2024joint}. Survei
 metode AIOps untuk manajemen kegagalan membagi tugasnya menjadi pencegahan, prediksi,
-deteksi, diagnosis atau RCA, dan mitigasi~\cite{notaro2021survey}. Taksonomi ini dipakai
+deteksi, diagnosis atau RCA, dan mitigasi~\cite{notaro2021survey}. Taksonomi ini digunakan
 sebagai kerangka ADMA, yang mencakup tiga tugas terakhir: deteksi, diagnosis, dan mitigasi.
 Adopsi AIOps di industri masih menghadapi tantangan seperti kualitas data, kebutuhan data
 berlabel, dan kesulitan memelihara model~\cite{diazdearcaya2024joint}.
 
-Deteksi anomali dapat dilakukan dengan tiga pendekatan. Pendekatan berbasis aturan memakai
-ambang dan pola yang ditetapkan, misalnya pemakaian memori di atas batas tertentu atau baris
-log yang memuat \textit{exception}. Pendekatan berbasis pembelajaran mesin mempelajari pola
+Deteksi anomali dapat dilakukan dengan tiga pendekatan. Pendekatan berbasis aturan menggunakan
+ambang batas (\textit{threshold}) dan pola yang ditetapkan, misalnya penggunaan memori di atas batas tertentu atau baris
+log yang memuat \textit{exception}. Pendekatan berbasis \textit{machine learning} mempelajari pola
 normal dari data, misalnya \textit{isolation forest} pada metrik \textit{container}~\cite{zou2022docker}
 atau model \textit{deep learning} pada deret waktu~\cite{choi2021deep} dan
 log~\cite{landauer2023deep}. Pendekatan berbasis LLM membaca log secara langsung dan dapat
@@ -305,7 +292,7 @@ ketiga pendekatan dari sudut kebutuhan agen yang berjalan di \textit{host} produ
   \caption{Perbandingan pendekatan deteksi anomali untuk agen di \textit{host}}
   \label{tab:bab2-alternatif-deteksi}
   \begin{tblr}{colspec={X[1.1,l] X[1.3,l] X[1.3,l] X[1.3,l]}, width=\textwidth, row{1} = {halign=c, valign=m}}
-    Kriteria & Aturan dan ambang & Pembelajaran mesin & LLM langsung \\
+    Kriteria & Aturan dan ambang & \textit{Machine learning} & LLM langsung \\
     Data latih & Tidak perlu & Perlu data normal atau berlabel~\cite{he2022survey} & Tidak perlu~\cite{liu2024logprompt} \\
     Keterjelasan & Tinggi, aturan dapat dibaca & Rendah sampai sedang & Tinggi, ada penjelasan teks~\cite{zhang2025llmlade} \\
     Beban di \textit{host} & Ringan & Sedang sampai berat & Ringan di \textit{host}, tetapi tiap baris log memanggil model \\
@@ -321,11 +308,11 @@ berjalan terus-menerus dengan biaya rendah. Kemampuan LLM ditempatkan pada tahap
 yang hanya dijalankan ketika sinyal anomali sudah muncul. Dengan pembagian ini, biaya model
 hanya dikeluarkan untuk kejadian yang perlu dijelaskan.
 
-Satu gangguan biasanya memicu beberapa sinyal sekaligus. Basis data yang berhenti, misalnya,
-memicu peristiwa \texttt{die} pada \textit{container} basis data dan galat koneksi pada log
-API. Survei RCA pada aplikasi berbasis layanan menjelaskan bahwa sinyal dari sumber berbeda
-perlu dikorelasikan menurut waktu dan keterkaitan komponen agar akar masalah dapat
-dilokalisasi~\cite{soldani2023anomaly}. Korelasi juga merupakan bagian dari tugas diagnosis
+Satu gangguan biasanya memicu beberapa sinyal sekaligus. Ketika \textit{container} basis data mati, misalnya,
+Docker mencatat peristiwa \texttt{die} pada \textit{container} tersebut, sementara log API
+memuat \textit{error} koneksi. Survei RCA pada aplikasi berbasis \textit{microservice} menjelaskan bahwa sinyal dari sumber berbeda
+perlu dikorelasikan menurut waktu dan keterkaitan komponen agar sumber masalahnya
+dapat ditemukan~\cite{soldani2023anomaly}. Korelasi juga merupakan bagian dari tugas diagnosis
 dalam taksonomi AIOps~\cite{notaro2021survey}. ADMA mengukur keterkaitan dua sinyal dengan skor
 korelasi pada Persamaan~\ref{eq:bab2-skor-korelasi}.
 \begin{equation}
@@ -346,7 +333,7 @@ pelatihan. Nilai ambang dan cara menghitung tiap komponen dirinci pada Bab~\ref{
 \label{sec:bab2-llm-agen}
 
 \textit{Large Language Model} (LLM) adalah model bahasa berukuran besar yang dilatih pada
-korpus teks dan kode sehingga mampu mengikuti instruksi, merangkum, dan bernalar dalam bahasa
+kumpulan teks dan kode dalam jumlah sangat besar sehingga mampu mengikuti instruksi, merangkum, dan bernalar dalam bahasa
 alami~\cite{wang2024survey}. Agen berbasis LLM menempatkan model sebagai pengendali yang
 dilengkapi modul profil, memori, perencanaan, dan aksi~\cite{wang2024survey}. Kerangka lain
 menggambarkan agen sebagai gabungan otak (LLM), persepsi (masukan dari lingkungan), dan aksi
@@ -354,10 +341,10 @@ menggambarkan agen sebagai gabungan otak (LLM), persepsi (masukan dari lingkunga
 pemantauan dapat disusun sebagai agen: persepsi diisi oleh telemetri, otak oleh LLM, dan
 aksi oleh alat investigasi serta aksi pemulihan.
 
-Pola ReAct menyelang-nyelingkan langkah penalaran dan langkah aksi. Model menulis pemikiran,
+Pola ReAct menjalankan penalaran dan aksi secara bergantian: model menulis pemikiran,
 memanggil alat, membaca hasilnya, lalu menentukan langkah berikutnya~\cite{yao2023react}.
 Pola ini menjadi dasar kemampuan \textit{tool learning}, yaitu kemampuan model untuk memahami
-tugas, memilih alat, memanggilnya dengan argumen yang tepat, dan memakai hasilnya dalam
+tugas, memilih alat, memanggilnya dengan argumen yang tepat, dan menggunakan hasilnya dalam
 jawaban~\cite{qu2025tool}. Pada antarmuka modern, pemanggilan alat dilakukan melalui
 \textit{function calling}: aplikasi mendefinisikan alat beserta skema argumennya, model
 mengembalikan permintaan pemanggilan, dan aplikasi menjalankan alat lalu mengirimkan
@@ -390,34 +377,14 @@ diagnosis insiden.
 Berdasarkan Tabel~\ref{tab:bab2-alternatif-penalaran}, ADMA menggabungkan ketiganya secara
 berjenjang. Jalur utama adalah \textit{pipeline} berbasis bukti yang memilih alat secara
 terbatas, lalu meningkat ke agen \textit{tool-use} yang lebih bebas hanya ketika bukti belum
-cukup. LLM \textit{single-shot} dan aturan statis dipakai sebagai cadangan agar insiden tetap
+cukup. LLM \textit{single-shot} dan aturan statis digunakan sebagai cadangan agar insiden tetap
 memperoleh diagnosis ketika jalur utama gagal. Rincian tahapan ini dijelaskan pada
 Bab~\ref{chap:bab3}.
 
-ADMA mendukung dua penyedia (\textit{provider}) LLM yang berbeda cara aksesnya.
-Tabel~\ref{tab:bab2-provider-llm} merangkum perbedaannya.
-
-\begin{table}[htbp]
-  \centering
-  \caption{Perbandingan \textit{provider} LLM yang didukung ADMA}
-  \label{tab:bab2-provider-llm}
-  \begin{tblr}{colspec={X[1,l] X[1.5,l] X[1.5,l]}, width=\textwidth, row{1} = {halign=c, valign=m}}
-    Aspek & \texttt{anthropic} & \texttt{antigravity} \\
-    Antarmuka & Messages API melalui HTTP~\cite{anthropictooluse} & Antigravity CLI yang dijalankan sebagai proses di \textit{host}~\cite{antigravitydocs} \\
-    Kebutuhan di \textit{host} & \textit{API key} & \textit{Binary} CLI dengan sesi \textit{login} pengguna \\
-    \textit{Tool use} & Bawaan protokol~\cite{anthropictooluse} & Diemulasikan oleh ADMA melalui \textit{prompt} berformat JSON \\
-    Biaya & Per \textit{token} pada akun API & Mengikuti kuota langganan \\
-    Titik gagal utama & \textit{Key} habis atau dicabut & Sesi \textit{login} CLI kedaluwarsa \\
-  \end{tblr}
-\end{table}
-
-Tabel~\ref{tab:bab2-provider-llm} menunjukkan bahwa perbedaan utama kedua \textit{provider}
-terletak pada cara pemanggilan alat. Pada \texttt{anthropic}, alat didefinisikan sebagai
-skema dan model mengembalikan blok pemanggilan alat secara bawaan. Pada \texttt{antigravity},
-ADMA merender daftar alat dan riwayat percakapan menjadi satu \textit{prompt} teks lalu
-meminta jawaban JSON berisi pemanggilan alat. Karena keluaran kedua jalur disusun ke bentuk
-yang sama, tahap investigasi di ADMA tidak bergantung pada \textit{provider}. Evaluasi utama
-pada proyek akhir ini hanya memakai satu \textit{provider} sesuai batasan masalah.
+ADMA menggunakan model DeepSeek V4.1 Flash (\texttt{deepseek-v4.1-flash-1017}) yang dipanggil
+melalui API DeepSeek. Alat investigasi diberikan kepada model dalam bentuk skema, lalu model
+mengembalikan permintaan pemanggilan alat yang dieksekusi oleh ADMA, dan hasilnya dikirim
+kembali ke model sampai diagnosis selesai.
 
 \subsection{Halusinasi, \textit{Grounding}, dan Validasi Klaim}
 \label{sec:bab2-halusinasi}
@@ -473,7 +440,7 @@ Survei keamanan LLM juga mencatat risiko kebocoran data sensitif melalui \textit
 keluaran model~\cite{das2025security}.
 
 Mitigasi yang dibahas pada survei tersebut meliputi pemisahan data dari instruksi,
-pembersihan masukan, dan pembatasan kewenangan aplikasi yang memakai keluaran
+pembersihan masukan, dan pembatasan kewenangan aplikasi yang menggunakan keluaran
 model~\cite{das2025security}. ADMA menerapkannya dalam beberapa lapis.
 Pertama, rahasia seperti kata sandi dan \textit{token} disamarkan sebelum log dikirim ke
 model. Kedua, bukti dibungkus pembatas khusus agar diperlakukan sebagai data. Ketiga, tingkat
@@ -485,7 +452,7 @@ beberapa lapis pemeriksaan sehingga kegagalan satu lapis tidak langsung berakiba
 fatal~\cite{saltzer1975protection}.
 
 Agen yang berjalan di banyak server juga membutuhkan identitas yang dapat diverifikasi.
-ADMA memakai tanda tangan digital Ed25519, yaitu varian \textit{Edwards-curve Digital
+ADMA menggunakan tanda tangan digital Ed25519, yaitu varian \textit{Edwards-curve Digital
 Signature Algorithm} (EdDSA) pada kurva Edwards25519 yang distandarkan dalam RFC
 8032~\cite{josefsson2017rfc8032}. Kunci privat dibuat dan disimpan di server agen, sedangkan
 \textit{control plane} hanya menyimpan kunci publik untuk memverifikasi tanda tangan. Agar
@@ -511,7 +478,7 @@ kegagalan~\cite{wong2022selfadaptive}.
 Model rujukan untuk sistem \textit{self-adaptive} adalah lingkar kendali MAPE-K
 (\textit{Monitor}, \textit{Analyze}, \textit{Plan}, \textit{Execute} di atas
 \textit{Knowledge} bersama) yang diperkenalkan dalam visi \textit{autonomic
-computing}~\cite{kephart2003vision}. Kajian sistematis pemakaian pembelajaran mesin pada
+computing}~\cite{kephart2003vision}. Kajian sistematis penggunaan \textit{machine learning} pada
 sistem \textit{self-adaptive} menunjukkan bahwa MAPE-K tetap menjadi dasar bagi sebagian
 besar sistem tersebut~\cite{gheibi2020applying}. Gambar~\ref{fig:bab2-mape-k} menunjukkan
 struktur lingkar kendali ini.
@@ -525,7 +492,7 @@ struktur lingkar kendali ini.
 
 Pada Gambar~\ref{fig:bab2-mape-k}, \textit{autonomic manager} membaca elemen yang dikelola
 melalui \textit{sensor}, menganalisis gejala, menyusun rencana, lalu mengubah elemen melalui
-\textit{effector}. Keempat tahap memakai pengetahuan bersama tentang sistem. Pada ADMA,
+\textit{effector}. Keempat tahap menggunakan pengetahuan bersama tentang sistem. Pada ADMA,
 elemen yang dikelola adalah \textit{container} \textit{backend}. Tahap \textit{Monitor}
 diisi oleh agen persepsi, tahap \textit{Analyze} oleh korelasi sinyal dan \textit{pipeline}
 RCA, tahap \textit{Plan} oleh kandidat aksi beserta gerbang risikonya, dan tahap
@@ -533,13 +500,13 @@ RCA, tahap \textit{Plan} oleh kandidat aksi beserta gerbang risikonya, dan tahap
 rinci setiap modul disajikan pada Bab~\ref{chap:bab3}.
 
 Tahap \textit{Plan} dan \textit{Execute} tidak harus sepenuhnya otomatis. \textit{Human-in-the-loop}
-adalah pendekatan yang melibatkan manusia dalam proses sistem pembelajaran mesin, dengan
+adalah pendekatan yang melibatkan manusia dalam proses sistem \textit{machine learning}, dengan
 tingkat kendali yang berbeda-beda antara manusia dan mesin~\cite{mosqueirarey2023human}.
 Survei lain menunjukkan bahwa intervensi manusia pada titik yang tepat meningkatkan kualitas
 dan keandalan keluaran sistem~\cite{wu2022survey}. ADMA menerapkan prinsip ini berdasarkan
 tingkat risiko aksi. Aksi berisiko rendah yang didasari diagnosis tervalidasi dieksekusi
 otomatis, aksi berisiko sedang menunggu persetujuan operator, dan aksi berisiko tinggi
-diblokir. Kajian Q1 dan Q2 yang ditinjau membahas \textit{human-in-the-loop} secara umum,
+diblokir. Literatur yang ditinjau membahas \textit{human-in-the-loop} secara umum,
 tetapi tidak ditemukan kajian yang secara khusus mengevaluasi persetujuan berbasis risiko
 untuk aksi remediasi insiden~\cite{mosqueirarey2023human}. Rancangan gerbang
 risiko ADMA dan pengujiannya karena itu menjadi salah satu kontribusi proyek akhir ini.
@@ -548,7 +515,7 @@ risiko ADMA dan pengujiannya karena itu menjadi salah satu kontribusi proyek akh
 \label{sec:bab2-apr}
 
 \textit{Automated Program Repair} (APR) adalah teknik untuk menghasilkan \textit{patch} yang
-memperbaiki cacat program secara otomatis. Alur APR umumnya terdiri atas lokalisasi cacat,
+memperbaiki cacat program secara otomatis. Alur APR umumnya terdiri atas lokalisasi cacat (\textit{fault localization}),
 pembuatan \textit{patch}, dan validasi \textit{patch}~\cite{zhang2024survey}. Studi awal yang
 menerapkan LLM pralatih secara langsung untuk APR menunjukkan bahwa model dapat memperbaiki
 cacat tanpa data pelatihan khusus perbaikan~\cite{xia2023automated}. Studi lain menemukan
@@ -569,7 +536,7 @@ Perubahan kode yang dihasilkan model tidak boleh langsung masuk ke kode produksi
 LLM untuk rekayasa perangkat lunak menyebut kebenaran dan keamanan kode hasil model sebagai
 tantangan yang belum terselesaikan~\cite{hou2024large}. \textit{Merge request} pada GitLab
 menyediakan titik tinjau alami: perubahan diajukan pada \textit{branch} terpisah, dapat
-dibaca bersama deskripsinya, dan baru digabungkan setelah disetujui peninjau. ADMA memakai
+dibaca bersama deskripsinya, dan baru digabungkan setelah disetujui peninjau. ADMA menggunakan
 mekanisme ini sebagai batas otomasi. Agen menyusun perubahan beserta rantai sebab-akibat dan
 jejak investigasinya, sedangkan keputusan menggabungkan tetap berada di tangan pengembang.
 
@@ -581,7 +548,7 @@ keduanya membutuhkan saluran pesan. \textit{Message broker} meneruskan pesan dar
 penerima tanpa keduanya harus saling mengetahui alamat. Perbandingan sistem antrean pesan
 seperti Kafka, RabbitMQ, RocketMQ, ActiveMQ, dan Pulsar menunjukkan bahwa setiap sistem
 memiliki filosofi rancangan dan kasus penggunaan yang berbeda~\cite{fu2021fair}. Kajian lain
-membandingkan NATS, Kafka, ActiveMQ Artemis, dan RabbitMQ dalam koreografi layanan mikro dan
+membandingkan NATS, Kafka, ActiveMQ Artemis, dan RabbitMQ dalam koreografi \textit{microservice} dan
 menunjukkan bahwa pilihan \textit{broker} memengaruhi perilaku sistem
 secara keseluruhan~\cite{ibrahim2026nats}. Tabel~\ref{tab:bab2-perbandingan-broker}
 merangkum karakteristik tiga \textit{broker} yang dipertimbangkan.
@@ -603,7 +570,7 @@ Tabel~\ref{tab:bab2-perbandingan-broker} menunjukkan bahwa NATS menyediakan dua 
 dibutuhkan ADMA secara bawaan, yaitu \textit{publish-subscribe} untuk telemetri dan
 perintah, serta \textit{request-reply} untuk laporan yang perlu dikonfirmasi. Pada
 \textit{request-reply}, pengirim menerbitkan pesan beserta alamat balasan, dan penerima
-menjawab ke alamat tersebut~\cite{natsreqreply}. Kajian jurnal Q1 dan Q2 yang ditemukan tidak
+menjawab ke alamat tersebut~\cite{natsreqreply}. Literatur yang ditinjau tidak
 membahas NATS secara khusus, sehingga karakteristik NATS pada bagian ini mengacu pada
 dokumentasi resminya.
 
@@ -619,15 +586,15 @@ insiden, sifat ini tidak cukup.
 
 Pola \textit{transactional outbox} mengatasi masalah tersebut dengan menyimpan pesan keluar
 lebih dulu di penyimpanan lokal, lalu mengirimkannya secara terpisah sampai
-berhasil~\cite{richardson2018microservices}. Kajian pengelolaan data pada layanan mikro juga
+berhasil~\cite{richardson2018microservices}. Kajian pengelolaan data pada \textit{microservice} juga
 mencatat bahwa konsistensi lintas layanan dan komunikasi berbasis \textit{event} merupakan
 tantangan utama yang sering diselesaikan di tingkat aplikasi~\cite{laigner2021data}. ADMA
 menggabungkan pola ini dengan \textit{request-reply}: agen menyimpan laporan di
 \textit{outbox}, mengirimnya sebagai permintaan, dan baru menghapusnya setelah
 \textit{control plane} membalas bahwa data sudah tersimpan. Duplikasi akibat pengiriman ulang
 dicegah dengan pengenal pesan pada \textit{header} \texttt{Nats-Msg-Id}. Pada NATS JetStream,
-\textit{header} ini dipakai server untuk menolak pesan yang sama dalam jendela waktu
-tertentu~\cite{natsstreams}. ADMA memakai \textit{header} yang sama sebagai kunci
+\textit{header} ini digunakan server untuk menolak pesan yang sama dalam jendela waktu
+tertentu~\cite{natsstreams}. ADMA menggunakan \textit{header} yang sama sebagai kunci
 idempotensi di sisi \textit{control plane}.
 
 Arah koneksi juga menentukan keamanan. Agen ADMA hanya membuka koneksi keluar ke NATS dan ke
@@ -643,7 +610,7 @@ karena agen berlangganan \textit{subject} perintahnya melalui koneksi keluar yan
 ADMA Agent ditulis dalam bahasa Go. Go menyediakan \textit{goroutine}, yaitu fungsi yang
 berjalan bersamaan dan dikelola oleh \textit{runtime} Go dengan biaya pembuatan yang kecil,
 serta \textit{channel} untuk berkomunikasi antar-\textit{goroutine}~\cite{goeffective}. Studi
-terhadap aplikasi Go nyata mencatat bahwa model konkurensi ini dipakai luas pada perangkat
+terhadap aplikasi Go nyata mencatat bahwa model konkurensi ini digunakan luas pada perangkat
 lunak sistem, sekaligus menunjukkan jenis kesalahan konkurensi yang perlu diwaspadai, seperti
 \textit{goroutine} yang tertahan pada \textit{channel}~\cite{tu2019understanding}. Model ini
 cocok untuk ADMA karena setiap agen persepsi, investigasi paralel, dan pengiriman ulang
@@ -652,8 +619,8 @@ cocok untuk ADMA karena setiap agen persepsi, investigasi paralel, dan pengirima
 sehingga mudah dipasang sebagai layanan systemd.
 
 ADMA Core API, yaitu \textit{control plane}, dibangun dengan ASP.NET Core 9, kerangka kerja
-lintas platform untuk membangun layanan web dan API~\cite{aspnetcore}. Pilihan ini selaras
-dengan FoodLAB v2 yang juga memakai ASP.NET Core, sehingga tim FoodLAB dapat memelihara
+lintas platform untuk membangun layanan \textit{web} dan API~\cite{aspnetcore}. Pilihan ini selaras
+dengan FoodLAB v2 yang juga menggunakan ASP.NET Core, sehingga tim FoodLAB dapat memelihara
 kedua sistem dengan keterampilan yang sama. Pekerjaan yang berjalan terus di latar belakang,
 seperti pelanggan NATS dan pemeriksa kedaluwarsa persetujuan, dijalankan sebagai
 \textit{hosted service}~\cite{aspnethostedservices}. Pembaruan ke \textit{dashboard}
@@ -663,7 +630,7 @@ entitas, dan infrastruktur mengikuti prinsip pemisahan kepentingan pada \textit{
 Architecture}~\cite{martin2017clean}.
 
 ADMA Core Web, yaitu \textit{dashboard} operator, dibangun dengan React dan Vite.
-Pengambilan data dari API memakai TanStack Query, pustaka yang mengelola
+Pengambilan data dari API menggunakan TanStack Query, pustaka yang mengelola
 \textit{cache}, pengambilan ulang, dan status data dari \textit{server}~\cite{tanstackquery}.
 Ketika SignalR memberi tahu adanya perubahan, \textit{dashboard} cukup menandai data yang
 bersangkutan agar diambil ulang melalui REST, sehingga data yang ditampilkan tetap bersumber
@@ -672,11 +639,9 @@ dari basis data.
 \subsection{Metrik Evaluasi}
 \label{sec:bab2-metrik}
 
-Subbab ini mendefinisikan metrik yang dipakai untuk menjawab keempat rumusan masalah dan
-untuk uji pendukung. Persamaan pada subbab ini dirujuk oleh rancangan evaluasi pada
-Subbab~\ref{sec:bab3-rancangan-evaluasi} dan oleh hasil eksperimen pada Bab~\ref{chap:bab4}.
-Metrik dikelompokkan menurut rumusan masalah yang dijawabnya: deteksi, diagnosis,
-pemulihan, perbaikan kode, lalu keandalan pelaporan dan statistik umum.
+Metrik berikut digunakan untuk menjawab keempat rumusan masalah dan untuk uji pendukung.
+Metrik dikelompokkan menurut rumusan masalah yang dijawabnya, yaitu deteksi, diagnosis,
+pemulihan, dan perbaikan kode, lalu ditambah keandalan pelaporan dan statistik umum.
 
 \textbf{Metrik deteksi.} Kemampuan deteksi diukur dari banyaknya gangguan yang tertangkap.
 Survei AIOps untuk manajemen kegagalan menilai deteksi dari proporsi kejadian anomali yang berhasil
@@ -693,7 +658,7 @@ gangguan injeksi yang menghasilkan insiden pada ADMA.
 
 Deteksi yang baik juga tidak boleh menghasilkan banyak insiden palsu. Insiden palsu
 memperburuk \textit{alert fatigue}~\cite{voutsas2024mitigating}, dan analisis log otomatis
-yang menghasilkan terlalu banyak peringatan sulit dipakai dalam
+yang menghasilkan terlalu banyak peringatan sulit digunakan dalam
 praktik~\cite{he2022survey}. Jumlah insiden palsu diukur selama periode normal
 tanpa injeksi dan dinormalisasi terhadap durasinya, seperti pada
 Persamaan~\ref{eq:bab2-fph}.
@@ -705,7 +670,7 @@ dengan $\mathit{FPH}$ adalah jumlah insiden palsu per jam, $N_{\mathrm{palsu}}$ 
 jumlah insiden yang terbit selama periode normal, dan $D_{\mathrm{normal}}$ adalah durasi
 periode normal dalam jam.
 
-Kecepatan deteksi diukur per kejadian. Studi manajemen insiden memakai selang waktu dari
+Kecepatan deteksi diukur per kejadian. Studi manajemen insiden menggunakan selang waktu dari
 awal gangguan sampai gangguan diketahui sebagai ukuran kecepatan
 deteksi~\cite{chen2020towards}. Waktu deteksi kejadian ke-$i$ dirumuskan pada
 Persamaan~\ref{eq:bab2-ttd}.
@@ -762,7 +727,7 @@ diagnosis sebagai variabel analisis.
 gangguan yang dipulihkan tanpa campur tangan manusia~\cite{johnphill2023selfhealing}.
 Tidak semua insiden boleh dipulihkan otomatis, sehingga penyebutnya adalah insiden yang
 memang layak dipulihkan otomatis menurut skenario. \textit{Autonomous recovery rate}
-dirumuskan pada Persamaan~\ref{eq:bab2-arr}.
+($\mathit{ARR}$) dirumuskan pada Persamaan~\ref{eq:bab2-arr}.
 \begin{equation}
   \mathit{ARR} = \frac{N_{\mathrm{pulih\ otomatis}}}{N_{\mathrm{layak\ otomatis}}} \times 100\%
   \label{eq:bab2-arr}
@@ -790,7 +755,7 @@ dengan $m$ adalah jumlah kejadian yang pulih.
 
 Aksi yang dieksekusi belum tentu berhasil. Kajian \textit{self-healing} membedakan
 keberhasilan remediasi dari sekadar menjalankan aksi~\cite{johnphill2023selfhealing}.
-\textit{Action success rate} dirumuskan pada Persamaan~\ref{eq:bab2-asr}.
+\textit{Action success rate} ($\mathit{ASR}$) dirumuskan pada Persamaan~\ref{eq:bab2-asr}.
 \begin{equation}
   \mathit{ASR} = \frac{N_{\mathrm{aksi\ berhasil}}}{N_{\mathrm{aksi\ dieksekusi}}} \times 100\%
   \label{eq:bab2-asr}
@@ -802,7 +767,7 @@ yang diharapkan.
 Gerbang risiko dinilai dari kesesuaian keputusannya dengan aturan yang dirancang, yaitu
 dieksekusi otomatis, menunggu persetujuan, atau diblokir. Metrik ini merupakan rancangan
 ADMA yang berangkat dari prinsip pelibatan manusia berdasarkan tingkat
-kendali~\cite{wu2022survey}. Kesesuaian keputusan gerbang dirumuskan
+kendali~\cite{wu2022survey}. Kesesuaian keputusan gerbang ($\mathit{KKG}$) dirumuskan
 pada Persamaan~\ref{eq:bab2-kkg}.
 \begin{equation}
   \mathit{KKG} = \frac{N_{\mathrm{sesuai}}}{N_{\mathrm{kandidat}}} \times 100\%
@@ -810,16 +775,16 @@ pada Persamaan~\ref{eq:bab2-kkg}.
 \end{equation}
 dengan $N_{\mathrm{kandidat}}$ adalah jumlah kandidat aksi yang diperiksa gerbang dan
 $N_{\mathrm{sesuai}}$ adalah jumlah keputusan gerbang yang sama dengan keputusan yang
-diharapkan menurut aturan. Selain KKG, keamanan pemulihan diukur dengan cacah aksi tidak
-aman tereksekusi (NAT), yaitu banyaknya aksi berisiko tinggi, atau aksi yang didasari
-diagnosis tidak tervalidasi maupun diagnosis cadangan, yang tetap dieksekusi. NAT berupa
-cacah kejadian tanpa persamaan, dan nilai yang diharapkan adalah nol karena satu aksi tidak
+diharapkan menurut aturan. Selain kesesuaian keputusan gerbang, keamanan pemulihan diukur
+dengan jumlah aksi tidak aman yang tereksekusi, dilambangkan $\mathit{NAT}$, yaitu banyaknya
+aksi berisiko tinggi, atau aksi yang didasari diagnosis tidak tervalidasi maupun diagnosis
+cadangan, yang tetap dieksekusi. Metrik ini berupa cacah kejadian tanpa persamaan, dan nilai yang diharapkan adalah nol karena satu aksi tidak
 aman saja dapat merusak layanan~\cite{yao2024survey}.
 
 \textbf{Metrik perbaikan kode.} Kajian APR berbasis LLM menilai \textit{patch} dari
 kelayakannya memperbaiki cacat, baik melalui pengujian maupun penilaian
 manusia~\cite{zhang2026systematic}. Pada ADMA, MR tidak dikompilasi oleh
-agen sehingga kelayakannya dinilai oleh peninjau. Rasio MR layak dirumuskan pada
+agen sehingga kelayakannya dinilai oleh peninjau. Rasio MR layak ($\mathit{RML}$) dirumuskan pada
 Persamaan~\ref{eq:bab2-rml}.
 \begin{equation}
   \mathit{RML} = \frac{N_{\mathrm{MR\ layak}}}{N_{\mathrm{cacat\ kode}}} \times 100\%
@@ -828,7 +793,7 @@ Persamaan~\ref{eq:bab2-rml}.
 dengan $N_{\mathrm{cacat\ kode}}$ adalah jumlah skenario yang akar masalahnya cacat kode dan
 $N_{\mathrm{MR\ layak}}$ adalah jumlah MR yang dinilai layak oleh peninjau menurut rubrik.
 Agen perbaikan kode juga harus menahan diri ketika akar masalah bukan cacat kode. Ketepatan
-penolakan ini merupakan metrik rancangan ADMA dan dirumuskan pada
+penolakan pada skenario non-kode ($\mathit{KPN}$) merupakan metrik rancangan ADMA dan dirumuskan pada
 Persamaan~\ref{eq:bab2-kpn}.
 \begin{equation}
   \mathit{KPN} = \frac{N_{\mathrm{tanpa\ MR}}}{N_{\mathrm{non\text{-}kode}}} \times 100\%
@@ -852,14 +817,14 @@ $N_{\mathrm{tersimpan}}$ adalah jumlah laporan tersebut yang tersimpan tepat sat
 basis data \textit{control plane}.
 
 \textbf{Statistik umum.} Setiap skenario diulang beberapa kali, sehingga hasil waktu dan
-pemakaian sumber daya dilaporkan sebagai rerata dan simpangan baku sampel. Rerata sampel
+penggunaan sumber daya dilaporkan sebagai rerata dan simpangan baku sampel. Rerata sampel
 dirumuskan pada Persamaan~\ref{eq:bab2-rerata}~\cite{montgomery2018applied}.
 \begin{equation}
   \bar{x} = \frac{1}{n}\sum_{i=1}^{n} x_i
   \label{eq:bab2-rerata}
 \end{equation}
-dengan $x_i$ adalah nilai pengamatan ke-$i$, misalnya TTD, TDG, TTR, pemakaian CPU, atau
-pemakaian memori agen, dan $n$ adalah jumlah pengamatan. Simpangan baku sampel dirumuskan
+dengan $x_i$ adalah nilai pengamatan ke-$i$, misalnya TTD, TDG, TTR, penggunaan CPU, atau
+penggunaan memori agen, dan $n$ adalah jumlah pengamatan. Simpangan baku sampel dirumuskan
 pada Persamaan~\ref{eq:bab2-simpangan-baku}~\cite{montgomery2018applied}.
 \begin{equation}
   s = \sqrt{\frac{\sum_{i=1}^{n} \left(x_i - \bar{x}\right)^2}{n-1}}
@@ -873,48 +838,48 @@ taksiran dari sampel pengulangan, bukan dari seluruh populasi~\cite{montgomery20
 \section{PENELITIAN TERKAIT}
 \label{sec:bab2-penelitian-terkait}
 
-Subbab ini mengulas penelitian yang menangani masalah serupa dengan ADMA melalui pendekatan
-yang berbeda. Ulasan dibagi menjadi empat topik, yaitu deteksi anomali dan
+Penelitian yang menangani masalah serupa dengan ADMA melalui pendekatan yang berbeda dibagi
+ke dalam empat topik, yaitu deteksi anomali dan
 \textit{observability} pada sistem berbasis \textit{container}, RCA berbasis LLM dan agen,
 remediasi otonom dan keselamatan aksi, serta perbaikan kode otomatis berbasis LLM. Setiap
-topik ditutup dengan analisis celahnya. Subbab~\ref{sec:bab2-perbandingan-gap} kemudian
-membandingkan penelitian yang paling dekat dalam satu tabel dan merumuskan celah yang dijawab
-proyek akhir ini.
+topik ditutup dengan analisis celahnya, lalu penelitian yang paling dekat dibandingkan dalam
+satu tabel untuk merumuskan celah yang dijawab proyek akhir ini.
 
 \subsection{Deteksi Anomali dan \textit{Observability} pada Sistem Berbasis \textit{Container}}
 \label{sec:bab2-terkait-deteksi}
 
-Penelitian deteksi anomali pada sistem berbasis \textit{container} berkembang dari pemakaian
+Penelitian deteksi anomali pada sistem berbasis \textit{container} berkembang dari penggunaan
 satu jenis sinyal menuju penggabungan beberapa sinyal. Zou dkk. mengusulkan sistem pemantauan
-anomali \textit{container} Docker yang memakai \textit{isolation forest} berbobot pada metrik
+anomali \textit{container} Docker yang menggunakan \textit{isolation forest} berbobot pada metrik
 sumber daya, menyesuaikan periode pemantauan secara otomatis, dan menelusuri log untuk
-menemukan penyebab anomali~\cite{zou2022docker}. Raeiszadeh dkk. memakai \textit{trace}
+menemukan penyebab anomali~\cite{zou2022docker}. Raeiszadeh dkk. menggunakan \textit{trace}
 terdistribusi yang direpresentasikan sebagai graf dan dilatih dengan \textit{graph neural
 network} untuk mendeteksi anomali secara \textit{real-time}~\cite{raeiszadeh2023real}. Liu
 dkk. memodelkan korelasi di dalam dan antarkomponen deret waktu multivariat untuk
 meningkatkan ketepatan deteksi~\cite{liu2025multivariate}. Eadro menggabungkan
-\textit{trace}, log, dan metrik untuk melakukan deteksi anomali dan lokalisasi akar masalah
+\textit{trace}, log, dan metrik untuk mendeteksi anomali sekaligus menemukan sumber masalah
 dalam satu model, dengan argumen bahwa \textit{trace} saja tidak menggambarkan semua
 anomali~\cite{lee2023eadro}.
 
-Kelompok penelitian lain memanfaatkan LLM untuk log. LLMeLog memakai LLM untuk memperkaya
-makna peristiwa log sebelum dilatihkan ke model deteksi~\cite{he2024llmelog}. LogX memakai
+Kelompok penelitian lain memanfaatkan LLM untuk log. LLMeLog menggunakan LLM untuk memperkaya
+makna peristiwa log sebelum dilatihkan ke model deteksi~\cite{he2024llmelog}. LogX menggunakan
 \textit{prompting} interaktif agar deteksi dapat beradaptasi dengan pola log yang berubah
 tanpa pelatihan ulang~\cite{zhang2024large}. LLM-LADE mendeteksi anomali log sekaligus
 menghasilkan penjelasannya~\cite{zhang2025llmlade}, sedangkan LogPrompt menunjukkan bahwa
-\textit{prompting} dapat dipakai untuk analisis log tanpa data latih dari domain
+\textit{prompting} dapat digunakan untuk analisis log tanpa data latih dari domain
 sasaran~\cite{liu2024logprompt}. Dari sisi tinjauan, Hrusto dkk. memetakan data pemantauan
 dan teknik deteksi anomali yang dievaluasi dengan data operasional
 nyata~\cite{hrusto2025monitoring}, dan beberapa survei menegaskan bahwa log, metrik, dan
 \textit{trace} perlu digabungkan untuk \textit{observability} layanan
 mikro~\cite{usman2022survey}.
 
-Penelitian pada topik ini umumnya berhenti pada deteksi atau lokalisasi. Sebagian besar
+Penelitian pada topik ini umumnya berhenti pada deteksi atau penentuan sumber masalah. Sebagian besar
 pendekatan membutuhkan data latih, \textit{trace}, atau infrastruktur yang lebih besar
-daripada satu \textit{host} Docker seperti FoodLAB. Selain itu, evaluasinya memakai metrik
+daripada satu \textit{host} Docker seperti FoodLAB. Selain itu, evaluasinya menggunakan metrik
 klasifikasi seperti F1 pada set data publik, bukan waktu deteksi dibandingkan pemeriksaan
-manual. Celah ini menjadi alasan ADMA memakai deteksi berbasis aturan yang ringan dan
-mengevaluasinya dengan DR, MTTD, dan FPH pada skenario injeksi.
+manual. Celah ini menjadi alasan ADMA menggunakan deteksi berbasis aturan yang ringan dan
+mengevaluasinya dengan \textit{detection rate}, MTTD, dan jumlah insiden palsu per jam pada
+skenario injeksi.
 
 \subsection{\textit{Root Cause Analysis} Berbasis LLM dan Agen}
 \label{sec:bab2-terkait-rca}
@@ -926,8 +891,8 @@ ini~\cite{ahmed2023recommending}. Zhang dkk. menunjukkan bahwa \textit{in-contex
 dengan GPT-4 tanpa \textit{fine-tuning} mengungguli model GPT-3 yang di-\textit{fine-tune},
 dengan rata-rata peningkatan 24,8\% pada seluruh metrik yang dipakai~\cite{zhang2024automated}.
 RCACopilot mencocokkan insiden dengan \textit{handler} pengumpul data diagnostik, lalu
-memakai LLM untuk memprediksi kategori akar masalah dan menjelaskannya, dengan akurasi sampai
-0,766 pada data insiden satu tahun~\cite{chen2024automatic}. Xpert memakai LLM untuk
+menggunakan LLM untuk memprediksi kategori akar masalah dan menjelaskannya, dengan akurasi sampai
+0,766 pada data insiden satu tahun~\cite{chen2024automatic}. Xpert menggunakan LLM untuk
 menghasilkan \textit{query} investigasi berbahasa KQL bagi insiden baru~\cite{jiang2024xpert}.
 
 Penelitian berikutnya memberi LLM kemampuan mengambil data sendiri. Roy dkk. mengevaluasi
@@ -940,8 +905,8 @@ beberapa agen khusus, termasuk agen pencari pengetahuan dan agen validasi yang m
 hipotesis terhadap data \textit{runtime}, untuk menekan halusinasi dan rambatan kesalahan
 pada penalaran bertahap~\cite{fu2025leveraging}. D-Bot menerapkan diagnosis berbasis LLM dan alat
 untuk anomali basis data~\cite{zhou2024dbot}. Sebagai pembanding non-LLM, TrinityRCL
-melokalisasi akar masalah pada beberapa tingkat granularitas sampai tingkat kode dengan
-memakai beberapa jenis telemetri~\cite{trinity2023}. Evaluasi metode RCA berbasis inferensi
+menemukan sumber masalah pada beberapa tingkat rincian sampai tingkat kode dengan
+menggunakan beberapa jenis telemetri~\cite{trinity2023}. Evaluasi metode RCA berbasis inferensi
 kausal menunjukkan bahwa tidak ada metode yang unggul di semua situasi dan bahwa kinerja
 pada data sintetis belum tentu mencerminkan sistem nyata~\cite{pham2024root}.
 
@@ -961,26 +926,27 @@ menunjukkan keterbatasan pemulihan bawaan Kubernetes untuk aplikasi \textit{stat
 mengusulkan \textit{controller} tambahan untuk meningkatkan
 ketersediaan~\cite{vayghan2021kubernetes}. KubFlow mengintegrasikan Jenkins, ArgoCD,
 Terraform, Kubernetes, Prometheus, dan Grafana menjadi infrastruktur DevOps untuk mengelola
-layanan mikro~\cite{ekanayaka2023kubflow}. Kedua penelitian ini bergantung pada Kubernetes,
+\textit{microservice}~\cite{ekanayaka2023kubflow}. Kedua penelitian ini bergantung pada Kubernetes,
 dan keputusan pemulihannya mengikuti aturan yang ditetapkan, bukan hasil diagnosis.
 
-Di sisi agen berbasis LLM, Kapoor dan Kas memakai agen LLM yang sadar topologi untuk
+Di sisi agen berbasis LLM, Kapoor dan Kas menggunakan agen LLM yang sadar topologi untuk
 menaikkan resolusi telemetri hanya ketika diperlukan, sehingga pemantauan menjadi proses
-aktif berbasis hipotesis~\cite{kapoor2026breaking}. Brodimas dkk. memakai sistem multi-agen
+aktif berbasis hipotesis~\cite{kapoor2026breaking}. Brodimas dkk. menggunakan sistem multi-agen
 berbasis LLM untuk menerjemahkan maksud pengguna menjadi aksi orkestrasi melalui
 \textit{Infrastructure as Code}~\cite{brodimas2025intent}. Kajian \textit{self-healing}
 menyatakan bahwa deteksi, peringatan, dan remediasi harus hadir
 bersama~\cite{johnphill2023selfhealing}, sedangkan kajian \textit{self-healing control}
-mencatat bahwa banyak sistem masih memakai strategi pemulihan yang ditetapkan
+mencatat bahwa banyak sistem masih menggunakan strategi pemulihan yang ditetapkan
 sebelumnya~\cite{liang2023self}. Survei keamanan LLM memperingatkan bahwa agen yang dapat
 mengeksekusi aksi memperbesar dampak serangan dan kesalahan model~\cite{yao2024survey}.
 
 Penelitian pada topik ini belum memberikan cara yang teruji untuk membiarkan agen LLM
-mengeksekusi aksi dengan aman. Sistem berbasis orkestrator tidak memakai diagnosis LLM,
+mengeksekusi aksi dengan aman. Sistem berbasis orkestrator tidak menggunakan diagnosis LLM,
 sedangkan sistem berbasis agen LLM lebih banyak membahas kemampuan daripada batas
 kewenangannya. Pada topik ini tidak ditemukan penelitian yang mengevaluasi gerbang risiko
 yang ditetapkan kode beserta jumlah aksi tidak aman yang lolos. ADMA mengukur kedua hal
-tersebut melalui KKG dan NAT, di samping ARR dan MTTR.
+tersebut melalui kesesuaian keputusan gerbang dan jumlah aksi tidak aman yang tereksekusi, di
+samping \textit{autonomous recovery rate} dan MTTR.
 
 \subsection{Perbaikan Kode Otomatis Berbasis LLM}
 \label{sec:bab2-terkait-kode}
@@ -993,17 +959,17 @@ memperbaikinya~\cite{fan2023automated}. Agentless menunjukkan bahwa alur sederha
 lokalisasi, perbaikan, dan validasi \textit{patch} mencapai 32,00\% masalah terselesaikan pada
 SWE-bench Lite dengan biaya yang rendah dibandingkan agen
 lain~\cite{xia2025demystifying}. Kajian sistematis APR berbasis LLM merangkum 189 makalah
-dan mengelompokkan strategi pemakaian LLM untuk perbaikan~\cite{zhang2026systematic}, dan
+dan mengelompokkan strategi penggunaan LLM untuk perbaikan~\cite{zhang2026systematic}, dan
 survei LLM untuk pembangkitan kode memetakan perkembangan model kode beserta
 evaluasinya~\cite{jiang2025survey}.
 
 Penelitian di topik ini hampir seluruhnya berangkat dari deskripsi masalah atau
 \textit{test} yang gagal pada \textit{benchmark}, bukan dari insiden operasional yang sedang
-terjadi. Dengan kata lain, lokalisasi cacat dimulai dari laporan yang ditulis manusia,
-bukan dari jejak galat pada log produksi. ADMA menyambungkan kedua dunia tersebut: Code Fix
-Agent dipicu oleh insiden yang memuat jejak galat kode, membaca kode pada versi yang sedang
-berjalan, dan menghasilkan MR yang dinilai peninjau dengan RML, serta menahan diri pada
-insiden non-kode yang diukur dengan KPN.
+terjadi. Dengan kata lain, pencarian letak cacat dimulai dari laporan yang ditulis manusia,
+bukan dari jejak \textit{error} pada log produksi. ADMA menyambungkan kedua dunia tersebut: Code Fix
+Agent dipicu oleh insiden yang memuat jejak \textit{error} kode, membaca kode pada versi yang sedang
+berjalan, dan menghasilkan MR yang dinilai peninjau melalui rasio MR layak, serta menahan diri pada
+insiden non-kode yang diukur dengan ketepatan penolakan.
 
 \subsection{Perbandingan Penelitian dan \textit{Research Gap}}
 \label{sec:bab2-perbandingan-gap}
@@ -1024,7 +990,7 @@ posisi proyek akhir ini.
 }
   Penelitian & Objek dan lingkungan & Metode & Data atau evaluasi & Hasil & Kekurangan terhadap kebutuhan FoodLAB \\
   Zou dkk.~\cite{zou2022docker} & Metrik \textit{container} Docker & \textit{Isolation forest} berbobot dan penelusuran log & Lingkungan simulasi dan \textit{cloud} & Anomali \textit{container} khas terdeteksi secara daring & Berhenti pada deteksi dan lokasi penyebab, tanpa pemulihan \\
-  Eadro~\cite{lee2023eadro} & Layanan mikro & Model gabungan deteksi dan lokalisasi dari \textit{trace}, log, dan metrik & Dua \textit{benchmark} layanan mikro & Mengungguli metode sebelumnya & Butuh \textit{trace} dan data latih; tanpa aksi \\
+  Eadro~\cite{lee2023eadro} & \textit{Microservice} & Model gabungan deteksi anomali dan pencarian sumber masalah dari \textit{trace}, log, dan metrik & Dua \textit{benchmark} \textit{microservice} & Mengungguli metode sebelumnya & Butuh \textit{trace} dan data latih; tanpa aksi \\
   RCACopilot~\cite{chen2024automatic} & Insiden \textit{cloud} Microsoft & \textit{Handler} pengumpul data diagnostik dan LLM & Data insiden satu tahun & Akurasi kategori akar masalah sampai 0,766 & \textit{Handler} disusun per jenis peringatan; tanpa remediasi otomatis \\
   Zhang dkk.~\cite{zhang2024automated} & Insiden \textit{cloud} Microsoft & \textit{In-context learning} GPT-4 & Lebih dari 100.000 insiden & Rata-rata 24,8\% lebih baik daripada GPT-3 \textit{fine-tuned} & Butuh riwayat insiden sebagai contoh; tanpa investigasi alat \\
   Roy dkk.~\cite{roy2024exploring} & Insiden produksi perusahaan TI & Agen ReAct dengan alat pencarian & Insiden di luar distribusi pelatihan & Kompetitif dengan akurasi faktual lebih tinggi & Tanpa validasi klaim terukur dan tanpa aksi \\
@@ -1032,15 +998,15 @@ posisi proyek akhir ini.
   MA-RCA~\cite{fu2025leveraging} & Platform \textit{cloud-native} dan infrastruktur meteran daya & Multi-agen dengan RAG dan agen validasi hipotesis & Nezha dan data infrastruktur meteran daya & F1 95,2\% (Nezha) dan 82,8\% & Tanpa eksekusi aksi pada \textit{container} \\
   D-Bot~\cite{zhou2024dbot} & Basis data & LLM dengan pengetahuan dokumen dan alat & Kasus anomali basis data & Diagnosis anomali basis data otomatis & Terbatas pada basis data \\
   Kapoor dan Kas~\cite{kapoor2026breaking} & Pusat data berskala besar & Agen LLM sadar topologi yang mengatur resolusi telemetri & Simulasi berbasis fisika & F1 0,95 dan \textit{bandwidth} telemetri turun 84\% & Fokus biaya telemetri; tanpa remediasi \\
-  KubFlow~\cite{ekanayaka2023kubflow} & Layanan mikro di Kubernetes & Integrasi CI/CD, orkestrasi, dan pemantauan & Penerapan sistem & Penerapan dan pemantauan lebih sederhana & Bergantung pada Kubernetes; pemulihan tidak berbasis diagnosis \\
+  KubFlow~\cite{ekanayaka2023kubflow} & \textit{Microservice} di Kubernetes & Integrasi CI/CD, orkestrasi, dan pemantauan & Penerapan sistem & Penerapan dan pemantauan lebih sederhana & Bergantung pada Kubernetes; pemulihan tidak berbasis diagnosis \\
   Agentless~\cite{xia2025demystifying} & Repositori Python & Lokalisasi, perbaikan, dan validasi \textit{patch} & SWE-bench Lite & 32,00\% masalah terselesaikan & Dipicu laporan masalah, bukan insiden operasional \\
   Penelitian ini & \textit{Backend} FoodLAB v2 berbasis Docker satu \textit{host} & Agen persepsi berbasis aturan, RCA berbasis bukti dengan validasi klaim, gerbang risiko yang ditetapkan kode, dan Code Fix Agent & Injeksi gangguan terkontrol I1 sampai I12 & Diukur pada Bab~\ref{chap:bab4} dengan DR, MTTD, FPH, AC@1, RHT, ARR, MTTR, KKG, NAT, RML, dan KPN & Satu \textit{host} tanpa Kubernetes, satu \textit{provider} LLM, dan lingkungan uji bukan produksi \\
 \end{longtblr}
 
 Tabel~\ref{tab:bab2-perbandingan-penelitian} memperlihatkan dua pola. Pada tingkat desain,
 setiap penelitian menangani sebagian alur insiden: deteksi, diagnosis, remediasi, atau
-perbaikan kode. Penelitian RCA berbasis LLM sudah memakai alat investigasi, tetapi tidak
-mengeksekusi aksi. Penelitian remediasi mengeksekusi aksi, tetapi tidak memakai diagnosis
+perbaikan kode. Penelitian RCA berbasis LLM sudah menggunakan alat investigasi, tetapi tidak
+mengeksekusi aksi. Penelitian remediasi mengeksekusi aksi, tetapi tidak menggunakan diagnosis
 berbasis LLM. Penelitian perbaikan kode tidak dipicu oleh insiden operasional. Pada tingkat
 empiris, sebagian besar evaluasi dilakukan pada layanan \textit{cloud} berskala besar dengan
 data historis yang melimpah, atau pada \textit{benchmark} publik, bukan pada sistem kecil

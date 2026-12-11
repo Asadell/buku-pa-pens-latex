@@ -32,7 +32,7 @@ Penyebab insiden sangat beragam, sehingga waktu mitigasinya bergantung pada peng
 dan pengalaman insinyur yang menanganinya~\cite{wang2023understanding}.
 Kesulitan ini bertambah ketika satu kegagalan merambat ke komponen lain, karena gejala
 muncul di banyak tempat sementara akar masalahnya hanya satu~\cite{zhou2021fault}.
-Dua ukuran yang lazim dipakai untuk menilai kecepatan penanganan insiden adalah
+Dua ukuran yang lazim digunakan untuk menilai kecepatan penanganan insiden adalah
 \textit{Mean Time to Detect} (MTTD), yaitu rata-rata waktu sampai gangguan diketahui,
 dan \textit{Mean Time to Recovery} (MTTR), yaitu rata-rata waktu sampai layanan
 pulih~\cite{grottke2016recovery}. Untuk menekan kedua ukuran tersebut,
@@ -63,15 +63,15 @@ operasional yang dihadapi langsung.
 % Temuan operasional FoodLAB adalah pengalaman langsung penulis, sengaja tanpa sitasi.
 Masalah-masalah tersebut benar-benar terjadi pada FoodLAB.
 % TODO-SMTP: pastikan versi FoodLAB yang terdampak.
-Layanan email SMTP FoodLAB beberapa kali berhenti karena akun email pada penyedia
+Layanan \textit{email} SMTP FoodLAB beberapa kali berhenti karena akun \textit{email} pada penyedia
 \textit{hosting} ditangguhkan. Gangguan terakhir baru diketahui
 pada 17 November 2026, bertepatan dengan kegiatan Pameran Inovasi dan Teknologi Vokasi (PENSASI),
 setelah peserta melaporkan tidak dapat melakukan registrasi akun.
-Pemulihannya tidak dapat dilakukan secara otomatis karena akun email harus diaktifkan
+Pemulihannya tidak dapat dilakukan secara otomatis karena akun \textit{email} harus diaktifkan
 kembali secara manual melalui panel penyedia \textit{hosting}, sehingga layanan baru
 pulih pada hari yang sama setelah laporan tersebut masuk. Pada FoodLAB v2, gangguan
 serupa terjadi pada 27 November 2026, ketika \textit{image} \textit{backend} baru yang membawa susunan migrasi basis data hasil penyusunan ulang terpasang otomatis di
-server \textit{staging}, padahal basis data di server tersebut masih memakai skema
+server \textit{staging}, padahal basis data di server tersebut masih menggunakan skema
 lama. Akibatnya, \textit{container} API gagal dijalankan dan
 terus mengulang proses \textit{restart} sampai gangguan tersebut diketahui dan
 diperbaiki secara manual pada hari yang sama. Pola kegagalan
@@ -95,14 +95,14 @@ pemulihan berbasis \textit{runbook} dan skrip otomasi hanya menangani pola kegag
 sudah diantisipasi sebelumnya~\cite{liang2023self}. Mekanisme pemulihan bawaan
 orkestrator \textit{container} juga terbatas pada tindakan generik seperti menjalankan
 ulang \textit{container} yang gagal~\cite{vayghan2021kubernetes}. Pendekatan
-\textit{Artificial Intelligence for IT Operations} (AIOps) berbasis pembelajaran mesin
+\textit{Artificial Intelligence for IT Operations} (AIOps) berbasis \textit{machine learning}
 membutuhkan data historis dan label insiden yang memadai, serta menghadapi tantangan
 adopsi di lingkungan industri~\cite{diazdearcaya2024joint}.
 \textit{Large Language Model} (LLM) membuka peluang baru untuk \textit{Root Cause
 Analysis} (RCA) karena mampu membaca log, metrik, dan konteks insiden dalam bahasa
 alami~\cite{zhang2025aiops}. Agen berbasis LLM bahkan dapat memanggil alat eksternal
 untuk mengumpulkan bukti secara bertahap~\cite{qin2025tool}. Namun,
-evaluasi RCA berbasis LLM yang dilaporkan umumnya memakai insiden dari layanan
+evaluasi RCA berbasis LLM yang dilaporkan umumnya menggunakan insiden dari layanan
 \textit{cloud} berskala besar, bukan dari sistem kecil yang dijalankan dengan Docker pada
 satu \textit{host}~\cite{zhang2025aiops}. Selain
 itu, memasukkan seluruh log dan metrik ke dalam satu \textit{prompt} memperpanjang
@@ -141,7 +141,7 @@ FoodLAB v2~\cite{simonsson2021observability}.
 \section{PERMASALAHAN}
 \label{sec:bab1-permasalahan}
 
-Uraian pada Subbab~\ref{sec:bab1-latar-belakang} menunjukkan empat masalah yang saling
+Uraian pada latar belakang menunjukkan empat masalah yang saling
 berkaitan pada pengoperasian \textit{backend} FoodLAB. Pertama, gangguan baru diketahui
 ketika operator memeriksa sistem atau pengguna melapor, dan sebagian gangguan, seperti
 \textit{worker} yang berhenti di dalam \textit{container} yang tetap berjalan, tidak
@@ -209,14 +209,13 @@ Agar penelitian terfokus, proyek akhir ini menetapkan batasan masalah sebagai be
         diusulkan sebagai langkah manual. Status pulih ditetapkan dari
         \textit{container} yang kembali berstatus \texttt{running} ditambah pemeriksaan
         \textit{health endpoint} oleh penguji.
-  \item Penalaran memakai satu model LLM selama evaluasi utama, yaitu Claude
-        Sonnet 5.5 dari Anthropic atau Gemini Hydrogen dari Google; perbandingan
-        antarprovider tidak termasuk evaluasi.
+  \item Penalaran menggunakan satu model LLM selama evaluasi utama, yaitu DeepSeek
+        V4.1 Flash dari DeepSeek; perbandingan antarprovider tidak termasuk evaluasi.
   \item \textit{Merge request} hanya dibuat ke repositori GitLab yang dipetakan
         (\textit{fork} atau \textit{branch} uji), tidak pernah digabungkan otomatis, dan
         tidak dikompilasi atau diuji oleh agen; kelayakannya dinilai oleh peninjau
         manusia.
-  \item Autentikasi transport NATS per agen dan proses masuk (\textit{login})
+  \item Autentikasi \textit{transport} NATS per agen dan proses masuk (\textit{login})
         \textit{dashboard} berada di luar cakupan evaluasi. Log yang dikirim ke LLM
         berasal dari akun dan data \textit{dummy}, bukan data pengguna nyata.
 \end{enumerate}

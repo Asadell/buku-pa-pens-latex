@@ -15,8 +15,8 @@
 
 Lampiran ini memuat materi penunjang yang tidak berbentuk tabel, yaitu tautan
 repositori, struktur pesan insiden, konfigurasi layanan agent, tangkapan layar
-dokumentasi pada dashboard, dan perintah injeksi gangguan yang dipakai pada uji coba.
-Tabel hasil uji tetap disajikan di BAB~4.
+dokumentasi pada \textit{dashboard}, dan perintah injeksi gangguan yang digunakan pada uji coba.
+Tabel hasil uji tetap disajikan di Bab~\ref{chap:bab4}.
 
 %............................................................
 \section{Tautan Repositori Kode Sumber}
@@ -36,10 +36,10 @@ diberikan) dan cantumkan \textit{commit} final}
   \item \textbf{ADMA Core API}:
   \url{https://gitlab.com/adma-ecosystem/adma-core-api}. Berisi \textit{backend}
   ASP.NET Core 9 yang menerima laporan agent lewat NATS, menyimpan data ke PostgreSQL,
-  menyediakan REST API dan SignalR untuk dashboard, serta proyek \textit{test}
+  menyediakan REST API dan SignalR untuk \textit{dashboard}, serta proyek \textit{test}
   \texttt{AdmaCoreApi.Tests}.
   \item \textbf{ADMA Core Web}:
-  \url{https://gitlab.com/adma-ecosystem/adma-core-web}. Berisi dashboard React untuk
+  \url{https://gitlab.com/adma-ecosystem/adma-core-web}. Berisi \textit{dashboard} React untuk
   operator, termasuk halaman Overview, Persetujuan, Riwayat Aksi, Insiden, Code Fix,
   Agent, Container, dan Docs.
   % TODO-FOODLAB: ganti dengan repositori/staging FoodLAB bila diizinkan pembimbing industri.
@@ -96,8 +96,8 @@ rahasia dan data pribadi}
 }
 
 \textit{Field} \texttt{created\_at} disimpan \textit{backend} sebagai waktu deteksi
-(\texttt{detected\_at}) dan menjadi dasar perhitungan TTD pada BAB~4.
-\textit{Field} \texttt{validity\_score} dan \texttt{diagnosis\_source} dipakai Safety
+(\texttt{detected\_at}) dan menjadi dasar perhitungan TTD pada Bab~\ref{chap:bab4}.
+\textit{Field} \texttt{validity\_score} dan \texttt{diagnosis\_source} digunakan Safety
 Gate untuk menentukan apakah kandidat aksi boleh dieksekusi otomatis.
 
 %............................................................
@@ -158,7 +158,7 @@ berjalan. \texttt{WatchdogSec=30s} membuat systemd memulai ulang agent bila agen
 berhenti mengirim tanda hidup, dan agent sengaja menahan tanda hidup saat koneksi NATS
 putus. \texttt{RestartPreventExitStatus=2 3} mencegah \textit{restart} berulang untuk
 kesalahan konfigurasi dan penolakan permanen oleh \textit{backend}. \texttt{MemoryMax=256M} dan
-\texttt{CPUQuota=50\%} membatasi pemakaian sumber daya agent agar tidak memperburuk
+\texttt{CPUQuota=50\%} membatasi penggunaan sumber daya agent agar tidak memperburuk
 server yang sedang bermasalah. Pada uji coba di mesin virtual, agent dijalankan dengan
 unit systemd sementara tanpa batas memori, sebagaimana dicatat pada
 Subbab~\ref{sec:bab4-hasil-overhead}.
@@ -186,7 +186,7 @@ layar}
 \section{Perintah Injeksi Gangguan}
 \label{sec:lampiran-injeksi}
 
-Bagian ini memuat perintah yang dipakai untuk membangkitkan setiap skenario pada
+Bagian ini memuat perintah yang digunakan untuk membangkitkan setiap skenario pada
 Tabel~\ref{tab:bab3-skenario-injeksi}, agar uji coba dapat diulang. Semua perintah
 dijalankan di server target. Sebelum setiap putaran, mesin virtual dikembalikan ke
 \textit{snapshot} sehat.
@@ -219,7 +219,7 @@ dijalankan di server target. Sebelum setiap putaran, mesin virtual dikembalikan 
   \item \textbf{I8 \textit{Error} aplikasi berulang.} Relay: buat pesanan dengan nominal
   berakhiran 111 beberapa kali sehingga pembayaran ditolak. FoodLAB v2: kirim
   \textit{request} tidak valid berulang ke \textit{endpoint} pesanan atau voucher.
-  \item \textbf{I9 Worker berhenti diam-diam.} FoodLAB v2: jalankan versi uji yang
+  \item \textbf{I9 \textit{Worker} berhenti diam-diam.} FoodLAB v2: jalankan versi uji yang
   mematikan satu \textit{background worker} sementara \textit{container} tetap
   \texttt{running}. \todo{DATA: padanan AMA di Relay}
   \item \textbf{I10 Cacat kode.} \textit{Branch} uji dengan cacat \textit{null reference}
@@ -232,7 +232,7 @@ dijalankan di server target. Sebelum setiap putaran, mesin virtual dikembalikan 
   dengan beban ringan dari pembangkit lalu lintas.
 \end{enumerate}
 
-Uji ketahanan terhadap kegagalan LLM pada iterasi 1 memakai skrip
+Uji ketahanan terhadap kegagalan LLM pada iterasi 1 menggunakan skrip
 \texttt{uji-mode.sh} dengan argumen mode LLM, nama \textit{container} yang dihentikan, dan
 batas waktu tunggu dalam detik, misalnya \texttt{bash uji-mode.sh garbage relay-orders 300}.
 Skrip ini menulis mode ke berkas pengatur LLM palsu, menghentikan \textit{container},
