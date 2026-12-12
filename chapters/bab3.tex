@@ -5,12 +5,9 @@
 \label{chap:bab3}
 
 Bab ini menguraikan rancangan ADMA (\textit{Autonomous DevOps Monitoring Agent}) sebagai
-solusi atas permasalahan operasional \textit{backend} FoodLAB yang dibahas pada
-Bab~\ref{chap:bab2}, beserta skenario uji coba dan rancangan evaluasi yang digunakan
-untuk mengukur ketercapaian tujuan pada Bab~\ref{chap:bab4}. Semua parameter yang ditulis
-pada bab ini mengikuti kode sumber ADMA yang dievaluasi. Penalaran berbasis LLM dijalankan
-di dalam agent yang ditulis dengan Go, sedangkan \textit{backend} ADMA Core API berbasis
-.NET tidak pernah memanggil LLM.
+solusi atas permasalahan operasional \textit{backend} FoodLAB pada Bab~\ref{chap:bab2},
+beserta skenario uji coba dan rancangan evaluasinya. Parameter yang ditulis pada bab ini
+mengikuti kode sumber ADMA yang dievaluasi.
 
 %============================================================
 \section{DESKRIPSI SOLUSI}
@@ -19,422 +16,252 @@ di dalam agent yang ditulis dengan Go, sedangkan \textit{backend} ADMA Core API 
 \subsection{Gambaran Solusi ADMA}
 \label{sec:bab3-gambaran-solusi}
 
-ADMA dirancang sebagai agen pemantauan yang berjalan langsung di \textit{host} Docker
-tempat layanan \textit{backend} berada. Agent membaca log \textit{container},
-\textit{event} Docker, metrik sumber daya, dan statistik PostgreSQL tanpa memerlukan
-tumpukan \textit{observability} terpisah. Setiap penyimpangan yang ditemukan diubah
-menjadi sinyal anomali yang seragam. Sinyal kemudian dikelompokkan berdasarkan kedekatan
-waktu, kesamaan target, dan kenaikan tingkat keparahan, sehingga satu gangguan yang
-menimbulkan banyak gejala cukup diselidiki satu kali.
+ADMA adalah agen pemantauan yang berjalan langsung di \textit{host} Docker tempat
+\textit{backend} berada. Agent membaca log \textit{container}, \textit{event} Docker,
+metrik sumber daya, dan statistik PostgreSQL tanpa tumpukan \textit{observability}
+terpisah. Setiap penyimpangan diubah menjadi sinyal anomali yang seragam, lalu sinyal yang
+berkaitan dikelompokkan sehingga satu gangguan cukup diselidiki satu kali.
 
-Kelompok sinyal yang terbentuk diselidiki oleh \textit{pipeline} analisis akar masalah
-(\textit{root cause analysis}, RCA). LLM tidak langsung diminta menebak penyebab. LLM
-terlebih dahulu memilih \textit{tool} diagnostik, misalnya pembacaan log atau kueri
-statistik basis data, lalu menyusun diagnosis dari keluaran \textit{tool} tersebut. Setiap
-klaim faktual dalam diagnosis dicocokkan dengan bukti mentah oleh Claim Validator. Hasil
-pencocokan menjadi \textit{validity score}. Diagnosis yang lemah diselidiki ulang, dan bila
-tetap lemah diserahkan ke eskalasi adaptif yang memberi LLM keleluasaan memanggil
-\textit{tool} secara mandiri dalam batas anggaran yang ketat.
+Kelompok sinyal diselidiki oleh \textit{pipeline} \textit{Root Cause Analysis} (RCA). LLM
+tidak langsung diminta menebak penyebab, tetapi lebih dulu memilih \textit{tool}
+diagnostik, lalu menyusun diagnosis dari keluaran \textit{tool} tersebut. Setiap klaim
+dalam diagnosis dicocokkan dengan bukti mentah, dan hasilnya menjadi \textit{validity
+score}. Diagnosis menjadi dasar usulan aksi pemulihan, tetapi tingkat risiko aksi
+ditetapkan oleh kode, bukan oleh LLM. Gangguan yang berakar pada cacat kode diteruskan ke
+Code Fix Agent yang membuat \textit{merge request} (MR) untuk ditinjau pengembang.
 
-Diagnosis yang dihasilkan menjadi dasar usulan aksi pemulihan. Keputusan apakah suatu aksi
-boleh dijalankan tidak diserahkan kepada LLM. Safety Gate yang ditulis dalam kode
-menetapkan tingkat risiko, sehingga aksi berisiko rendah dapat dijalankan otomatis, aksi
-berisiko sedang menunggu persetujuan operator, dan aksi berisiko tinggi diblokir. Gangguan
-yang berakar pada cacat kode sumber diteruskan ke Code Fix Agent, yang menelusuri
-repositori GitLab dan membuat \textit{merge request} (MR) untuk ditinjau pengembang.
-
-Rangkaian tersebut mengikuti siklus MAPE-K (\textit{Monitor, Analyze, Plan, Execute,
-Knowledge}) pada sistem \textit{self-adaptive}~\cite{kephart2003vision}.
-Tahap \textit{Monitor} dijalankan oleh empat agen persepsi. Tahap \textit{Analyze}
-dijalankan oleh Reasoner, Alert Correlator, dan \textit{pipeline} RCA. Tahap \textit{Plan}
-berupa penyusunan kandidat aksi beserta penilaian risikonya oleh Safety Gate. Tahap
-\textit{Execute} dijalankan oleh Docker Executor untuk aksi \textit{container} dan oleh
-Code Fix Agent untuk perbaikan kode. Basis pengetahuan (\textit{Knowledge}) diwujudkan
-dalam riwayat insiden, kandidat, catatan aksi, dan konfigurasi yang disimpan ADMA Core.
+Rangkaian ini mengikuti siklus MAPE-K~\cite{kephart2003vision}. Tahap \textit{Monitor}
+dijalankan empat agen persepsi, tahap \textit{Analyze} oleh Reasoner, Alert Correlator,
+dan \textit{pipeline} RCA, tahap \textit{Plan} oleh penyusunan kandidat aksi dan Safety
+Gate, serta tahap \textit{Execute} oleh Docker Executor dan Code Fix Agent. Basis
+pengetahuan berupa riwayat insiden, kandidat, catatan aksi, dan konfigurasi yang disimpan
+ADMA Core.
 
 \subsection{FoodLAB sebagai Tempat Penerapan dan Lingkungan Uji}
 \label{sec:bab3-foodlab}
 
-Penulis bertugas sebagai pengelola DevOps FoodLAB, sehingga kebutuhan ADMA berangkat dari
-pengalaman menangani gangguan \textit{backend} FoodLAB secara langsung. Penerapan ADMA
-diarahkan pada FoodLAB v2, yaitu \textit{backend} ASP.NET Core dengan PostgreSQL, Redis,
-MinIO, dan \textit{web} admin yang seluruhnya berjalan sebagai \textit{container} Docker.
-Evaluasi tidak dilakukan pada server produksi karena injeksi gangguan dapat mengganggu
-pengguna. Sebagai gantinya, lingkungan \textit{staging} FoodLAB v2 dipasang pada mesin
-virtual (VM) dengan data \textit{dummy} dan konfigurasi \textit{container} yang sama dengan
-produksi \todo{KONFIRMASI K3: evaluasi utama pada \textit{staging} FoodLAB v2 di VM}.
+ADMA diarahkan pada FoodLAB v2, yaitu \textit{backend} ASP.NET Core dengan PostgreSQL,
+Redis, MinIO, dan \textit{web} admin yang seluruhnya berjalan sebagai \textit{container}
+Docker. Evaluasi tidak dilakukan di server produksi karena injeksi gangguan dapat
+mengganggu pengguna. Sebagai gantinya, lingkungan \textit{staging} FoodLAB v2 dipasang pada
+mesin virtual (VM) dengan data \textit{dummy} dan konfigurasi \textit{container} yang sama
+dengan produksi \todo{KONFIRMASI K3: evaluasi utama pada \textit{staging} FoodLAB v2 di VM}.
 
 % TODO-FOODLAB: hapus paragraf ini setelah data uji FoodLAB v2 tersedia.
-Selama lingkungan \textit{staging} FoodLAB v2 belum siap, pengujian sementara dilakukan
-pada Relay Platform, yaitu sistem uji berisi beberapa layanan .NET, PostgreSQL, dan
-RabbitMQ yang berjalan sebagai \textit{container} di VM. Relay Platform dipilih karena
-karakteristiknya mereplikasi \textit{backend} FoodLAB v2: layanan .NET dalam
-\textit{container}, basis data PostgreSQL, dan dependensi pesan atau \textit{cache}.
-Padanan setiap skenario injeksi pada Relay Platform dicantumkan pada
-Tabel~\ref{tab:bab3-skenario-injeksi}.
+Selama \textit{staging} FoodLAB v2 belum siap, pengujian sementara dilakukan pada Relay
+Platform, yaitu sistem uji berisi layanan .NET, PostgreSQL, dan RabbitMQ yang berjalan
+sebagai \textit{container} di VM. Karakteristiknya mereplikasi FoodLAB v2, dan padanan
+setiap skenario injeksinya dicantumkan pada Tabel~\ref{tab:bab3-skenario-injeksi}.
 
 \subsection{Kontribusi Utama dan Komponen Pendukung}
 \label{sec:bab3-kontribusi}
 
-Kontribusi utama ADMA terletak pada tiga mekanisme yang bekerja di atas deteksi oleh agen
-persepsi. Mekanisme pertama adalah \textit{pipeline} RCA berbasis bukti yang memvalidasi
-klaim diagnosis terhadap keluaran \textit{tool} dan meningkatkan kedalaman investigasi
-secara adaptif ketika bukti belum cukup. Mekanisme kedua adalah gerbang risiko berlapis
-yang ditetapkan kode, sehingga LLM hanya dapat mengusulkan aksi dan tidak dapat menurunkan
-tingkat risiko yang ditetapkan aturan. Mekanisme ketiga adalah Code Fix Agent agentik yang
-menelusuri kode pada versi yang sedang berjalan dan menghasilkan MR beralasan tanpa
-penggabungan otomatis. Keempat agen persepsi menjadi dasar bagi rumusan masalah deteksi,
-karena kualitas diagnosis bergantung pada sinyal yang dikumpulkan.
-
-Beberapa komponen lain dibangun untuk mendukung kontribusi tersebut tetapi tidak
-dijadikan rumusan masalah tersendiri. Komponen pendukung meliputi \textit{dashboard} operator,
-\textit{control plane} yang menyimpan konfigurasi agent dan riwayat insiden, mekanisme
-\textit{outbox} agar laporan tidak hilang ketika \textit{backend} mati, penyimpanan
-kredensial terenkripsi, dan notifikasi Telegram. Komponen pendukung tetap diuji secara
-fungsional melalui uji fungsional dan ketahanan serta uji \textit{overhead} sumber daya.
+Kontribusi utama ADMA terletak pada tiga mekanisme di atas deteksi oleh agen persepsi.
+Pertama, \textit{pipeline} RCA berbasis bukti yang memvalidasi klaim diagnosis terhadap
+keluaran \textit{tool} dan memperdalam investigasi ketika bukti belum cukup. Kedua,
+gerbang risiko yang ditetapkan kode, sehingga LLM hanya dapat mengusulkan aksi dan tidak
+dapat menurunkan risiko. Ketiga, Code Fix Agent yang menelusuri kode pada versi yang sedang
+berjalan dan menghasilkan MR beralasan tanpa penggabungan otomatis. Komponen pendukung,
+yaitu \textit{dashboard}, \textit{control plane}, \textit{outbox}, penyimpanan kredensial
+terenkripsi, dan notifikasi Telegram, tidak dijadikan rumusan masalah tersendiri tetapi
+tetap diuji secara fungsional.
 
 %============================================================
 \section{PERANCANGAN SISTEM}
 \label{sec:bab3-perancangan}
 
-Perancangan sistem diuraikan dari gambaran menyeluruh ke rincian. Subbab awal menjelaskan
-arsitektur \textit{high-level} dan topologi \textit{deployment}. Subbab berikutnya
-mengikuti perjalanan sebuah gangguan, mulai dari pendaftaran agent, deteksi, korelasi,
-diagnosis, gerbang risiko, eksekusi, perbaikan kode, sampai pelaporan ke \textit{backend}
-dan tampilan \textit{dashboard}.
+Perancangan diuraikan dari arsitektur menyeluruh, lalu mengikuti perjalanan sebuah
+gangguan dari deteksi, korelasi, diagnosis, gerbang risiko, eksekusi, sampai perbaikan
+kode.
 
 \subsection{Arsitektur \textit{High-Level}}
 \label{sec:bab3-arsitektur}
 
-ADMA terdiri atas dua bagian besar, yaitu ADMA Agent yang dipasang di server target dan
-ADMA Core yang menjadi pusat kendali. Gambar~\ref{fig:bab3-arsitektur} menunjukkan
-hubungan kedua bagian tersebut beserta layanan eksternal yang digunakan.
+ADMA terdiri atas ADMA Agent yang dipasang di server target dan ADMA Core sebagai pusat
+kendali. ADMA Agent ditulis dengan Go dan berjalan sebagai layanan systemd. Agent memuat
+agen persepsi, komponen penalaran, Safety Gate, Docker Executor, Code Fix Agent, dan klien
+NATS. ADMA Core terdiri atas ADMA Core Web (React), ADMA Core API (ASP.NET Core 9), NATS,
+PostgreSQL, dan Redis. Gambar~\ref{fig:bab3-arsitektur} menunjukkan hubungan keduanya
+beserta layanan eksternal yang digunakan.
 
-\begin{figure}[htbp]
+\nopagebreak
+
+\begin{figure}[H]
   \centering
-  \includegraphics[width=0.9\textwidth]{assets/bab3/arsitektur-high-level.png}
+  \includegraphics[width=\FigW{0.9}{0.66}\textwidth]{assets/bab3/arsitektur-high-level.png}
   \caption{Arsitektur \textit{high-level} ADMA}
   \label{fig:bab3-arsitektur}
 \end{figure}
 
-Pada Gambar~\ref{fig:bab3-arsitektur}, ADMA Agent berjalan sebagai layanan systemd di
-\textit{host} Docker. Agent memuat empat agen persepsi, komponen penalaran (Reasoner,
-Alert Correlator, \textit{pipeline} RCA, dan Claim Validator), Safety Gate dan Scanner,
-Docker Executor, Code Fix Agent, serta klien NATS dengan \textit{outbox}. Agent membaca
-Docker Engine API, berkas \texttt{/proc}, PostgreSQL target, dan log \textit{container}
-yang dipantau. ADMA Core terdiri atas ADMA Core Web (React), ADMA Core API (ASP.NET Core 9),
-server NATS, PostgreSQL, dan Redis. ADMA Core Web mengambil data melalui REST dan menerima
-pemberitahuan perubahan melalui SignalR.
+Pada Gambar~\ref{fig:bab3-arsitektur}, seluruh koneksi dibuka dari sisi agent, yaitu ke NATS, API DeepSeek, GitLab, dan Telegram, sehingga server target
+tidak perlu membuka porta masuk. Perintah operator, misalnya persetujuan aksi, dikirim
+\textit{backend} melalui NATS. Seluruh panggilan LLM terjadi di agent, sedangkan ADMA Core
+API hanya mengelola konfigurasi, menyimpan laporan, dan meneruskan keputusan operator.
 
-Seluruh koneksi dibuka dari sisi agent. Agent menghubungi NATS pada porta 4222, \textit{provider}
-LLM, GitLab, dan Telegram melalui koneksi keluar, sehingga server target tidak perlu
-membuka porta masuk. Perintah dari operator, misalnya persetujuan aksi, dikirim
-\textit{backend} melalui NATS ke agent yang sudah terhubung. ADMA Core API hanya mengelola
-konfigurasi, menyimpan laporan, dan meneruskan keputusan operator. Seluruh panggilan LLM
-terjadi di agent.
-
-\subsection{Arsitektur \textit{Deployment}}
+\subsection{Arsitektur \textit{Deployment} dan Identitas Agent}
 \label{sec:bab3-deployment}
+\label{sec:bab3-identitas}
 
 % TODO-FOODLAB: sesuaikan nama container bila stack staging FoodLAB v2 berubah; versi Relay memakai relay-* sebagai pengganti foodlabv2_*.
-Topologi \textit{deployment} untuk evaluasi ditunjukkan pada
-Gambar~\ref{fig:bab3-deployment}. Topologi ini memisahkan ADMA Core dari server target
-agar kegagalan pada server target tidak memengaruhi penyimpanan laporan.
+Agent dipasang sebagai unit systemd dengan \textit{watchdog}, batas memori 256 MB, dan
+\textit{restart} otomatis bila gagal. Setiap kali terhubung, agent membuktikan identitasnya
+dengan tanda tangan Ed25519 atas \textit{nonce} dan \textit{timestamp}, bukan sekadar
+\textit{API key}, agar kunci yang bocor tidak cukup untuk
+menyamar~\cite{josefsson2017rfc8032}. \textit{Nonce} dicatat di Redis sehingga bukti yang
+sama tidak dapat dipakai ulang. Agent baru selalu dibuat dengan Docker Executor dan Code
+Fix Agent nonaktif, sehingga aksi otomatis baru berjalan setelah operator
+mengaktifkannya.
 
-\begin{figure}[htbp]
+Gambar~\ref{fig:bab3-deployment} menunjukkan topologi \textit{deployment} untuk evaluasi.
+ADMA Core dipisah dari server target agar kegagalan server target tidak memengaruhi
+penyimpanan laporan.
+
+\nopagebreak
+
+\begin{figure}[H]
   \centering
-  \includegraphics[width=0.88\textwidth]{assets/bab3/deployment.png}
+  \includegraphics[width=\FigW{0.88}{0.88}\textwidth]{assets/bab3/deployment.png}
   \caption{Arsitektur \textit{deployment} ADMA pada lingkungan uji}
   \label{fig:bab3-deployment}
 \end{figure}
 
-Gambar~\ref{fig:bab3-deployment} memperlihatkan ADMA Core yang dijalankan dengan Docker
-Compose dan berisi lima \textit{container}: \texttt{nats}, \texttt{adma-core-api} pada
-porta 5000, \texttt{adma-core-web} di belakang Nginx pada porta 8081, \texttt{postgres},
-dan \texttt{redis}. Server target adalah VM \textit{staging} FoodLAB v2 dengan Linux,
-systemd, dan Docker. \textit{Stack} FoodLAB v2 berisi \texttt{foodlabv2\_api},
+Pada Gambar~\ref{fig:bab3-deployment}, ADMA Core dijalankan dengan Docker Compose,
+sedangkan server target adalah VM \textit{staging} yang menjalankan \texttt{foodlabv2\_api},
 \texttt{foodlabv2\_admin}, \texttt{foodlabv2\_postgres}, \texttt{foodlabv2\_redis}, dan
-\texttt{foodlabv2\_minio}. Pemasangan \textit{image} baru di server ini dikerjakan
-oleh Komodo setelah menerima \textit{webhook} dari GitLab CI, dan komponen Komodo tidak
-termasuk \textit{container} yang dipantau.
-
-Agent dipasang sebagai unit \texttt{adma-agent.service} dengan \texttt{Type=notify} dan
-\texttt{WatchdogSec=30s}, sehingga systemd memulai ulang agent bila agent berhenti
-mengirim sinyal hidup. Batas memori ditetapkan \texttt{MemoryMax=256M} dan agent dimulai
-ulang otomatis dengan \texttt{Restart=on-failure}. Kode keluar 2 dan 3 dikecualikan dari
-\textit{restart} melalui \texttt{RestartPreventExitStatus}, karena kedua kode tersebut
-menandakan kesalahan konfigurasi atau identitas yang tidak akan pulih dengan
-\textit{restart}. Unit juga menggunakan \texttt{NoNewPrivileges} dan
-\texttt{ProtectSystem=strict} untuk membatasi hak proses. Konfigurasi berada di
-\texttt{/etc/adma-agent/} yang memuat \texttt{agent.yaml}, \texttt{secrets.yaml}, kunci
-privat di \texttt{keys/}, dan antrean \texttt{outbox.json}. CLI \texttt{adma-agent}
-berkomunikasi dengan proses agent melalui \textit{Unix socket}
-\texttt{/run/adma-agent/control.sock}.
-
-\subsection{Pendaftaran dan Identitas Agent}
-\label{sec:bab3-identitas}
-
-Agent harus membuktikan identitasnya setiap kali terhubung ke ADMA Core. Bukti identitas
-menggunakan tanda tangan Ed25519, bukan sekadar \textit{API key}, agar \textit{API key} yang bocor tidak cukup
-untuk menyamar sebagai agent~\cite{josefsson2017rfc8032}.
-Gambar~\ref{fig:bab3-sekuens-handshake} menunjukkan urutan pesan pada proses
-\textit{handshake}.
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.85\textwidth]{assets/bab3/sekuens-handshake.png}
-  \caption{Diagram sekuens \textit{handshake} agent dengan \textit{proof} Ed25519}
-  \label{fig:bab3-sekuens-handshake}
-\end{figure}
-
-Pada Gambar~\ref{fig:bab3-sekuens-handshake}, agent membuat \textit{proof} baru berisi
-\textit{nonce} acak 16 \textit{byte}, \textit{timestamp}, dan tanda tangan atas teks
-\texttt{adma-agent-auth|v1|\{api\_key\}|\{nonce\}|\{timestamp\}}. Agent mengirim pesan
-ke subjek \texttt{adma.handshake} yang memuat \textit{API key}, \textit{machine ID}, versi agent,
-informasi \textit{provider} LLM, dan \textit{proof}. ADMA Core API mencari agent berdasarkan \textit{API
-key}, lalu memverifikasi \textit{proof} dengan kunci publik yang tersimpan. \textit{Proof}
-ditolak bila umurnya lebih dari 5 menit atau \textit{timestamp}-nya lebih dari 1 menit di
-masa depan. Pada pendaftaran pertama, kunci publik dari \textit{proof} yang sah disimpan
-sebagai identitas agent. Pergantian kunci sesudahnya tidak pernah terjadi melalui
-\textit{handshake}. \textit{Nonce} dicatat di Redis dengan operasi \texttt{SET NX} dan masa
-berlaku 7 menit, sehingga \textit{proof} yang sama tidak dapat dipakai ulang.
-
-Setelah \textit{proof} sah, ADMA Core API mengunci agent pada satu \textit{hostname}
-melalui \texttt{UPDATE} bersyarat. \textit{Hostname} lain hanya dapat mengambil alih
-bila agent sebelumnya tidak aktif lebih dari 2 menit. Data versi, \textit{provider} LLM, dan daftar
-\textit{container} kemudian disimpan. Balasan dikirim ke subjek
-\texttt{adma.handshake.reply.\{api\_key\}} dan berisi konfigurasi pemantauan, kredensial
-komponen yang sudah didekripsi, serta \texttt{pending\_candidates}, yaitu sampai 50
-kandidat MEDIUM berstatus PENDING yang perlu dimuat ulang oleh agent setelah
-\textit{restart}. Agent baru selalu dibuat dengan Docker Executor dan Code Fix Agent
-nonaktif, sehingga aksi otomatis baru berjalan setelah operator mengaktifkannya.
-
-\textit{Handshake} yang gagal dibalas dengan kode penolakan. Tabel~\ref{tab:bab3-kode-penolakan}
-merinci kode tersebut beserta reaksi agent.
-
-\begin{table}[htbp]
-  \centering
-  \caption{Kode penolakan \textit{handshake} dan reaksi agent}
-  \label{tab:bab3-kode-penolakan}
-  \begin{tblr}{colspec = {Q[l,4.0cm] X[l] Q[l,3.4cm]}, row{1} = {halign=c, valign=m}}
-    Kode & Penyebab & Reaksi agent \\
-    \texttt{invalid\_api\_key} & \textit{API key} tidak terdaftar atau agent nonaktif & Mengulang dengan jeda \\
-    \texttt{proof\_required} & Agent memiliki kunci publik terdaftar tetapi tidak mengirim \textit{proof} & Keluar dengan kode 3 \\
-    \texttt{key\_mismatch} & Kunci publik pada \textit{proof} berbeda dengan yang tersimpan & Keluar dengan kode 3 \\
-    \texttt{invalid\_proof} & Tanda tangan tidak sah atau umur \textit{proof} di luar batas & Mengulang dengan jeda \\
-    \texttt{replayed\_proof} & \textit{Nonce} sudah pernah dipakai & Mengulang dengan \textit{proof} baru \\
-    \texttt{try\_again} & Redis tidak dapat dihubungi saat mencatat \textit{nonce} & Mengulang dengan jeda \\
-    \texttt{agent\_already\_active} & \textit{API key} sedang dipakai \textit{hostname} lain yang masih aktif & Mengulang dengan jeda \\
-    \texttt{handshake\_failed} & Kesalahan lain di \textit{backend} & Mengulang dengan jeda \\
-  \end{tblr}
-\end{table}
-
-Berdasarkan Tabel~\ref{tab:bab3-kode-penolakan}, hanya \texttt{proof\_required} dan
-\texttt{key\_mismatch} yang menghentikan agent, karena keduanya menandakan kunci lokal
-tidak cocok dan perlu ditangani operator. Jeda pengulangan naik 5 detik pada setiap
-percobaan sampai paling lama 60 detik. Rotasi kunci dilakukan melalui perintah
-\texttt{ROTATE\_KEYS}: agent membuat pasangan kunci baru dan mengirim kunci publik baru
-yang ditandatangani kunci lama dengan batas waktu 10 detik. Bila kunci privat hilang,
-operator dapat menghapus kunci publik tersimpan melalui \textit{endpoint}
-\texttt{POST /api/v1/adma-agents/\{id\}/reset-public-key}.
+\texttt{foodlabv2\_minio}. Agent berjalan langsung di VM, di luar Docker, sehingga tetap
+hidup ketika \textit{container} yang dipantaunya gagal.
 
 \subsection{Penemuan \textit{Container} dan \textit{Perception Agents}}
 \label{sec:bab3-perception}
 
-Agent menemukan \textit{container} melalui Docker Engine API dan membaca label
-\texttt{adma.*} serta \texttt{com.docker.compose.*} untuk mengenali kategori dan
-kebijakan aksi. Penemuan diulang setiap 30 detik. Daftar \textit{container} dikirim ke
-\textit{backend} melalui laporan \texttt{available\_containers}. \textit{Backend}
-mendaftarkan \textit{container} baru dan menonaktifkan pemantauan \textit{container} yang
-sudah hilang. \textit{Container} baru tidak langsung dipantau, tetapi menunggu operator
-mengaktifkannya di \textit{dashboard}.
+Agent menemukan \textit{container} melalui Docker Engine API setiap 30 detik dan membaca
+label \texttt{adma.*} untuk kategori dan kebijakan aksi. \textit{Container} baru
+didaftarkan ke \textit{backend} tetapi baru dipantau setelah diaktifkan operator. Deteksi
+dijalankan empat agen persepsi yang bekerja paralel, mengikuti pembagian sumber telemetri
+pada AIOps~\cite{he2022survey}. Gambar~\ref{fig:bab3-perception} menunjukkan sumber data
+setiap agen dan keluarannya.
 
-Deteksi dijalankan oleh empat agen persepsi yang bekerja paralel, mengikuti pembagian
-sumber telemetri pada AIOps~\cite{he2022survey}. Gambar~\ref{fig:bab3-perception}
-menunjukkan sumber data setiap agen dan keluarannya.
+\nopagebreak
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
-  \includegraphics[width=0.85\textwidth]{assets/bab3/perception-agents.png}
+  \includegraphics[width=\FigW{0.85}{0.85}\textwidth]{assets/bab3/perception-agents.png}
   \caption{Agen persepsi dan aliran sinyal anomali}
   \label{fig:bab3-perception}
 \end{figure}
 
-Pada Gambar~\ref{fig:bab3-perception}, setiap agen menulis sinyal ke saluran berkapasitas
-100 dalam struktur \texttt{AnomalySignal}. Struktur ini memuat sumber, jenis anomali,
-target, tingkat keparahan, rincian, metadata, dan \textit{timestamp}. Format yang
-seragam membuat Reasoner dapat mengolah sinyal dari sumber mana pun dengan cara yang sama.
-Tabel~\ref{tab:bab3-perception-agents} merinci cara deteksi dan ambang setiap agen.
+Pada Gambar~\ref{fig:bab3-perception}, setiap agen menulis sinyal dalam struktur
+\texttt{AnomalySignal} yang seragam, berisi sumber, jenis anomali, target, tingkat
+keparahan, dan \textit{timestamp}. Tabel~\ref{tab:bab3-perception-agents} merinci cara
+deteksi setiap agen.
 
 \begin{longtblr}[
   caption = {Rincian agen persepsi ADMA},
   label = {tab:bab3-perception-agents},
-]{
-  colspec = {Q[l,2.4cm] X[1.1,l] X[1.3,l]},
-  rowhead = 1,
-  row{1} = {halign=c, valign=m},
-}
-  Agen & Sumber dan interval & Cara deteksi dan ambang \\
-  Log Perception Agent (LPA) & Aliran log \textit{container} dan \textit{event} Docker, berjalan terus & Pola teks \textit{error}, penggabungan \textit{stack trace} sampai 20 baris dengan \textit{flush} 10 detik, sinyal \texttt{container\_unhealthy}, \texttt{container\_oom}, dan \texttt{container\_exit\_nonzero}; sinyal serupa digabung dalam 2 menit \\
-  System Resource Agent (SRA) & Docker \textit{stats} dan \textit{inspect}, \texttt{/proc}, \textit{health URL}, tiap 30 detik & Memori 88\% (MEDIUM) dan 95\% (HIGH), \textit{CPU throttling} 80\%, \textit{restart loop}, penggunaan \textit{connection pool} PostgreSQL 70\% dan 85\%, rasio \textit{error} HTTP, konektivitas jaringan, dan \textit{health URL}; \textit{cooldown} 5 menit per jenis dan target \\
-  Metric Perception Agent (MPA) & \texttt{pg\_stat\_activity} PostgreSQL, tiap 15 detik & \textit{Query} aktif lebih dari 2000, 3000, dan 5000 ms menjadi LOW, MEDIUM, dan HIGH; hanya untuk satu PostgreSQL pertama yang dipetakan \\
-  Activity Monitoring Agent (AMA) & Berkas aturan aktivitas, memeriksa InfluxDB, umur kunci Redis, laju RabbitMQ, dan MQTT & Sinyal muncul bila aktivitas yang seharusnya ada tidak terlihat; \textit{cooldown} 10 menit; bila \textit{tool} pemeriksa gagal, tidak ada sinyal yang dikirim \\
+]{colspec = {Q[l,3.2cm] X[l]}, row{1} = {halign=c, valign=m}, rowhead = 1}
+    Agen & Sumber dan cara deteksi \\
+    Log Perception Agent (LPA) & Log \textit{container} dan \textit{event} Docker; pola \textit{error}, \textit{stack trace}, \textit{container} \textit{unhealthy}, OOM, dan keluar dengan kode bukan nol \\
+    System Resource Agent (SRA) & Docker \textit{stats}, \texttt{/proc}, dan \textit{health URL} tiap 30 detik; memori 88\% dan 95\%, \textit{CPU throttling}, \textit{restart loop}, \textit{connection pool}, dan rasio \textit{error} HTTP \\
+    Metric Perception Agent (MPA) & \texttt{pg\_stat\_activity} PostgreSQL tiap 15 detik; \textit{query} aktif di atas 2, 3, dan 5 detik \\
+    Activity Monitoring Agent (AMA) & Aturan aktivitas; sinyal muncul bila aktivitas yang seharusnya ada tidak terlihat \\
 \end{longtblr}
 
-Tabel~\ref{tab:bab3-perception-agents} menunjukkan bahwa setiap agen menggunakan ambang dan
-\textit{cooldown} untuk menahan sinyal berulang. Pemeriksaan ruang disk pada SRA belum
-aktif pada versi yang dievaluasi, sehingga gangguan disk penuh tidak termasuk skenario
-uji. AMA dibuat untuk gangguan yang tidak meninggalkan jejak \textit{error}, misalnya
-\textit{background worker} yang berhenti sementara \textit{container} tetap
-\textit{running}. Selain keempat agen, komponen \texttt{CausalState} mencatat dependensi
-PostgreSQL yang sedang mati selama 5 menit. Selama periode tersebut, \textit{error} koneksi
-pada layanan yang bergantung padanya ditandai sebagai kaskade agar akar masalah tidak
-tertutup oleh gejala di hilir.
+Tabel~\ref{tab:bab3-perception-agents} menunjukkan bahwa setiap agen memakai ambang dan
+\textit{cooldown} untuk menahan sinyal berulang. AMA ditujukan untuk gangguan tanpa jejak
+\textit{error}, misalnya \textit{background worker} yang berhenti sementara
+\textit{container} tetap \textit{running}. Pemeriksaan ruang disk belum aktif pada versi
+yang dievaluasi, sehingga gangguan disk penuh tidak termasuk skenario uji.
 
 \subsection{Reasoner dan Alert Correlator}
 \label{sec:bab3-korelasi}
 
-Reasoner mengumpulkan sinyal dalam jendela 30 detik atau sampai terkumpul 20 sinyal unik,
-mana yang lebih dulu tercapai. Sinyal dengan jenis dan target yang sama digabung beserta
-jumlah kemunculannya. Alert Correlator lalu menghitung skor korelasi untuk setiap pasangan
-sinyal dengan Persamaan~\ref{eq:bab2-skor-korelasi}. Komponen waktu turun linear dari 1
-sampai 0 dalam rentang 5 menit. Komponen target bernilai 1 untuk nama yang sama, 0,7
-untuk nama yang satu merupakan awalan nama lainnya, dan setengah dari kemiripan Jaccard
-\textit{token} nama untuk kasus lain. Komponen eskalasi bernilai 0,8 bila keparahan sinyal pada
-target yang sama naik dalam 2 menit. Pasangan dengan skor minimal 0,6 masuk grup yang
-sama secara \textit{single-linkage}, sehingga rantai A ke B ke C tetap satu grup walaupun A
-dan C tidak cukup mirip. Paling banyak 3 grup diselidiki paralel dan insiden pada target
-yang sama tidak dibuka ulang dalam 60 detik.
-
-Tabel~\ref{tab:bab3-contoh-korelasi} memberi contoh perhitungan untuk tiga sinyal. Sinyal
-A adalah memori tinggi berkeparahan MEDIUM pada \texttt{foodlabv2\_api} di detik ke-0.
-Sinyal B adalah OOM berkeparahan HIGH pada \texttt{foodlabv2\_api} di detik ke-20.
-Sinyal C adalah \textit{query} lambat pada \texttt{foodlabv2\_postgres} di detik ke-40.
-
-\begin{table}[htbp]
-  \centering
-  \caption{Contoh perhitungan skor korelasi tiga sinyal}
-  \label{tab:bab3-contoh-korelasi}
-  \begin{tblr}{colspec = {l r r r r l}, row{1} = {halign=c, valign=m}}
-    Pasangan & $S_{waktu}$ & $S_{target}$ & $S_{eskalasi}$ & Skor & Keputusan \\
-    A dan B & 0,933 & 1,0 & 0,8 & 0,933 & Satu grup \\
-    A dan C & 0,867 & 0,0 & 0,0 & 0,347 & Tidak digabung \\
-    B dan C & 0,933 & 0,0 & 0,0 & 0,373 & Tidak digabung \\
-  \end{tblr}
-\end{table}
-
-Hasil pada Tabel~\ref{tab:bab3-contoh-korelasi} menunjukkan bahwa A dan B digabung karena
-berasal dari target yang sama, berdekatan, dan keparahannya naik. Sinyal C membentuk grup
-sendiri karena nama \texttt{foodlabv2\_api} dan \texttt{foodlabv2\_postgres} tidak memiliki
-\textit{token} yang sama setelah dipisah dengan tanda hubung. Contoh ini juga memperlihatkan
-keterbatasan korelasi berbasis nama: gangguan berantai antar\textit{container} dengan nama
-berbeda tidak tergabung oleh Alert Correlator dan bergantung pada \texttt{CausalState}
-serta penalaran LLM pada tahap diagnosis.
+Reasoner mengumpulkan sinyal dalam jendela 30 detik, lalu menggabungkan sinyal berjenis
+dan bertarget sama. Alert Correlator menghitung skor korelasi setiap pasangan sinyal
+dengan Persamaan~\ref{eq:bab2-skor-korelasi}. Komponen waktu turun linear sampai nol dalam
+5 menit, komponen target menilai kemiripan nama \textit{container}, dan komponen eskalasi
+bernilai 0,8 bila keparahan pada target yang sama naik dalam 2 menit. Pasangan dengan skor
+minimal 0,6 masuk grup yang sama, dan paling banyak 3 grup diselidiki paralel. Korelasi
+berbasis nama tidak menggabungkan gangguan berantai antara \textit{container} yang namanya
+berbeda, misalnya basis data dan API. Kasus tersebut ditangani oleh pencatat dependensi
+yang menandai \textit{error} koneksi di layanan hilir sebagai kaskade, serta oleh penalaran
+LLM pada tahap diagnosis.
 
 \subsection{\textit{Pipeline} RCA Berbasis Bukti}
 \label{sec:bab3-pipeline-rca}
 
-Setiap grup sinyal diselidiki oleh \textit{pipeline} RCA yang memisahkan pemilihan bukti,
-pengumpulan bukti, dan penarikan kesimpulan. Pola ini mengikuti gagasan penalaran yang
-diselingi aksi pada ReAct~\cite{yao2023react} dan penggunaan \textit{tool} oleh
-LLM~\cite{qin2025tool}, tetapi urutan tahapnya ditetapkan kode.
-Gambar~\ref{fig:bab3-pipeline-rca} menunjukkan alur lengkapnya.
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.85\textwidth]{assets/bab3/pipeline-rca.png}
-  \caption{Alur \textit{pipeline} RCA berbasis bukti}
-  \label{fig:bab3-pipeline-rca}
-\end{figure}
-
-Pada Gambar~\ref{fig:bab3-pipeline-rca}, grup yang seluruh sinyalnya berkeparahan LOW dan
-muncul paling banyak dua kali dianggap sehat dan tidak dilaporkan sebagai insiden. Grup
-lain masuk ke Pre-Filter, yaitu pemilih \textit{tool} berbasis aturan yang tidak menggunakan
-LLM. Pre-Filter memiliki 68 aturan skor yang mencocokkan jenis sinyal, kata kunci, dan
-kategori \textit{container} dengan \textit{tool} yang relevan. \textit{Tool} dengan skor
-minimal 5 dipertahankan sampai paling banyak 8 \textit{tool}, ditambah beberapa
-\textit{tool} dasar yang selalu disertakan. Penyaringan ini mengurangi daftar \textit{tool}
-yang dikirim ke LLM, sehingga \textit{prompt} lebih pendek. Agent menyediakan 34
-\textit{tool} bawaan dan sampai 71 \textit{tool} bila semua integrasi aktif.
-Tabel~\ref{tab:bab3-tahap-pipeline} merinci peran setiap tahap.
+Setiap grup sinyal diselidiki oleh \textit{pipeline} yang memisahkan pemilihan bukti,
+pengumpulan bukti, dan penarikan kesimpulan. Pola ini mengikuti penalaran yang diselingi
+aksi pada ReAct~\cite{yao2023react}, tetapi urutan tahapnya ditetapkan kode. Keluaran
+\textit{tool} dibungkus pembatas \texttt{<log\_data>} dan \texttt{<evidence>} agar LLM
+memperlakukannya sebagai data, bukan perintah, untuk mengurangi risiko \textit{prompt
+injection} dari isi log~\cite{greshake2023not}. Grup yang seluruh sinyalnya LOW dan muncul
+paling banyak dua kali dianggap sehat sehingga tidak diselidiki lebih lanjut.
+Tahapnya ditunjukkan pada Tabel~\ref{tab:bab3-tahap-pipeline}.
 
 \begin{longtblr}[
   caption = {Tahap \textit{pipeline} RCA},
   label = {tab:bab3-tahap-pipeline},
-]{
-  colspec = {Q[l,2.6cm] Q[c,1.3cm] X[l]},
-  rowhead = 1,
-  row{1} = {halign=c, valign=m},
-}
-  Tahap & LLM & Peran dan batas \\
-  Pre-Filter & Tidak & Memilih kandidat \textit{tool} dengan 68 aturan skor, ambang skor 5, maksimal 8 \textit{tool} \\
-  Planner & Ya & Memilih 2 sampai 5 \textit{tool} beserta argumennya; pada putaran berikutnya menyusun 2 sampai 3 hipotesis lebih dulu \\
-  Investigator & Tidak & Menjalankan \textit{tool} secara paralel dengan \textit{timeout} 30 detik per \textit{tool}; argumen dibatasi \textit{guard}, rahasia diganti \texttt{[REDACTED]} \\
-  Summarizer & Ya & Meringkas keluaran \textit{tool} yang lebih panjang dari 2000 karakter menjadi sekitar 500 \textit{token} \\
-  Diagnoser & Ya & Menyusun akar masalah, salah satu dari 7 kategori, klaim faktual, rantai sebab, dan langkah pemulihan \\
-  Claim Validator & Tidak & Mencocokkan setiap klaim dengan bukti mentah dan menghitung \textit{validity score} \\
+]{colspec = {Q[l,2.6cm] Q[c,1.3cm] X[l]}, row{1} = {halign=c, valign=m}, rowhead = 1}
+    Tahap & LLM & Peran \\
+    Pre-Filter & Tidak & Memilih paling banyak 8 \textit{tool} relevan dengan aturan skor \\
+    Planner & Ya & Memilih 2 sampai 5 \textit{tool} dan argumennya \\
+    Investigator & Tidak & Menjalankan \textit{tool} paralel dengan \textit{timeout} 30 detik dan menyamarkan rahasia \\
+    Summarizer & Ya & Meringkas keluaran \textit{tool} yang panjang \\
+    Diagnoser & Ya & Menyusun akar masalah, kategori, klaim, rantai sebab, dan langkah pemulihan \\
+    Claim Validator & Tidak & Mencocokkan klaim dengan bukti mentah dan menghitung \textit{validity score} \\
 \end{longtblr}
 
-Tabel~\ref{tab:bab3-tahap-pipeline} menunjukkan bahwa LLM hanya digunakan pada tiga tahap,
-sedangkan tahap yang menyentuh sistem dan tahap validasi dijalankan kode. Keluaran
-\textit{tool} dibungkus pembatas \texttt{<log\_data>} dan \texttt{<evidence>} di dalam
-\textit{prompt}, dan LLM diinstruksikan memperlakukan isinya sebagai data, bukan perintah.
-Langkah ini mengurangi risiko \textit{prompt injection} dari isi log yang dikendalikan pihak
-luar~\cite{greshake2023not}.
+Tabel~\ref{tab:bab3-tahap-pipeline} menunjukkan bahwa LLM hanya dipakai pada tiga tahap.
+Claim Validator menghitung $V$ dengan Persamaan~\ref{eq:bab2-validity}, dan klaim lolos
+hanya bila \textit{tool} yang dirujuk benar dijalankan dan isi klaim ditemukan pada
+keluarannya. Gambar~\ref{fig:bab3-pipeline-rca} menunjukkan alur lengkapnya.
 
-Claim Validator menghitung \textit{validity score} $V$ sesuai
-Persamaan~\ref{eq:bab2-validity}. Klaim dianggap lolos hanya bila \textit{tool} yang
-dirujuk benar-benar dijalankan, keluarannya tidak berupa \textit{error}, dan isi klaim
-ditemukan pada keluaran tersebut. Diagnosis tanpa klaim diberi nilai netral 0,5. Kode ADMA
-menambahkan satu penyesuaian terhadap Persamaan~\ref{eq:bab2-validity}: bila jumlah klaim
-lolos minimal 3, nilai rasio $r$ diubah menjadi $0{,}9r + 0{,}1$ sebagai penghargaan bagi
-diagnosis yang didukung banyak bukti. Bila $V$ minimal 0,7 atau syarat berhenti lain
-terpenuhi, diagnosis dikirim ke \textit{backend}. Bila belum, \textit{pipeline} mengulang
-paling banyak 4 putaran. Setiap putaran menggunakan \textit{Adaptive Window}, yaitu jumlah
-baris log yang dibaca naik dari 100, 200, 800, sampai 6400 baris dan dibatasi
-\textit{guard} 2000 baris per pemanggilan.
+\nopagebreak
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\FigW{0.85}{1}\textwidth]{assets/bab3/pipeline-rca.png}
+  \caption{Alur \textit{pipeline} RCA berbasis bukti}
+  \label{fig:bab3-pipeline-rca}
+\end{figure}
+
+Pada Gambar~\ref{fig:bab3-pipeline-rca}, jalur kiri menunjukkan Reasoner dan Alert
+Correlator yang mengelompokkan sinyal serta menyaring grup sehat sebelum \textit{pipeline}
+dimulai. Bila $V$ di bawah 0,7, \textit{pipeline} mengulang paling banyak 4 putaran dengan
+jumlah baris log yang dibaca terus bertambah, lalu beralih ke eskalasi adaptif.
 
 \subsection{Eskalasi Adaptif dan \textit{Fallback}}
 \label{sec:bab3-eskalasi}
 
-\textit{Pipeline} dengan urutan tetap dapat gagal ketika penyebab gangguan berada di luar
-\textit{tool} yang dipilih Pre-Filter. Untuk kasus tersebut, ADMA menyediakan eskalasi
-adaptif dan jalur cadangan. Gambar~\ref{fig:bab3-eskalasi-fallback} menunjukkan kedua
-mekanisme tersebut.
+\textit{Pipeline} berurutan tetap dapat gagal bila penyebab gangguan berada di luar
+\textit{tool} yang dipilih. Gambar~\ref{fig:bab3-eskalasi-fallback} menunjukkan dua
+mekanisme cadangan untuk kasus tersebut.
 
-\begin{figure}[htbp]
+\nopagebreak
+
+\begin{figure}[H]
   \centering
-  \includegraphics[width=0.85\textwidth]{assets/bab3/eskalasi-fallback.png}
+  \includegraphics[width=\FigW{0.75}{0.65}\textwidth]{assets/bab3/eskalasi-fallback.png}
   \caption{Alur eskalasi adaptif dan jalur \textit{fallback}}
   \label{fig:bab3-eskalasi-fallback}
 \end{figure}
 
-Gambar~\ref{fig:bab3-eskalasi-fallback} memperlihatkan bahwa eskalasi adaptif dimulai
-ketika semua putaran selesai, $V$ masih di bawah 0,7, kategori bukan \textit{healthy}, dan
-bukti sudah tersedia. LLM diberi kebebasan memanggil \textit{tool} sendiri dengan batas 10
-giliran, 25 \textit{tool call}, 4 menit total, 45 detik per \textit{tool}, dan 8000 karakter
-keluaran per \textit{tool}. LLM hanya dapat memanggil \textit{tool} yang ditawarkan, dan
-eskalasi berakhir ketika LLM memanggil \texttt{submit\_diagnosis}. Diagnosis eskalasi
-divalidasi ulang oleh Claim Validator. Bila berhasil, sumber diagnosis dicatat sebagai
-\texttt{agentic}. Bila gagal, hasil \textit{pipeline} biasa tetap digunakan dengan sumber
-\texttt{pipeline}.
-
-Jalur cadangan digunakan bila \textit{pipeline} gagal total atau LLM tidak siap. Agent
-mencoba satu pertanyaan LLM tanpa \textit{tool} (sumber \texttt{llm}), lalu aturan statis
-tanpa LLM (sumber \texttt{fallback}). Insiden dari jalur \texttt{fallback} tetap
-dilaporkan, tetapi tidak pernah menghasilkan aksi otomatis. Tanpa LLM, agent juga tidak
-menyusun kandidat aksi. Sumber diagnosis tersimpan pada kolom \texttt{DiagnosisSource}
-sehingga analisis pada Bab~\ref{chap:bab4} dapat memisahkan hasil setiap jalur.
+Pada Gambar~\ref{fig:bab3-eskalasi-fallback}, eskalasi adaptif dimulai ketika semua
+putaran selesai dan $V$ masih di bawah 0,7. LLM boleh memanggil \textit{tool} sendiri
+dengan batas 10 giliran, 25 pemanggilan \textit{tool}, dan 4 menit, hanya dari
+\textit{tool} yang ditawarkan. Hasilnya divalidasi ulang dan dicatat dengan sumber
+\texttt{agentic}. Bila \textit{pipeline} gagal total atau LLM tidak siap, agent mencoba
+satu pertanyaan LLM tanpa \textit{tool} (sumber \texttt{llm}), lalu aturan statis (sumber
+\texttt{fallback}). Diagnosis \texttt{fallback} tetap dilaporkan, tetapi tidak pernah
+menghasilkan aksi otomatis.
 
 \subsection{Gerbang Risiko dan Eksekusi Aksi}
 \label{sec:bab3-gerbang-risiko}
 
-Setelah diagnosis selesai, LLM mengusulkan tiga kandidat aksi yang berisi jenis aksi,
-\textit{container} target, dan risiko usulan. Usulan tersebut tidak langsung dijalankan.
-Safety Gate menormalkan jenis aksi ke salah satu dari \texttt{restart}, \texttt{start},
-\texttt{pause}, atau \texttt{unpause}, menolak teks bernegasi seperti ``jangan
-\textit{restart}'', dan menetapkan target hanya bila nama \textit{container} cocok persis
-dengan \textit{container} yang dipantau. Prinsip ini mengikuti pendekatan
+Setelah diagnosis selesai, LLM mengusulkan kandidat aksi berisi jenis aksi, target, dan
+risiko usulan. Safety Gate menormalkan jenis aksi ke \texttt{restart}, \texttt{start},
+\texttt{pause}, atau \texttt{unpause}, dan menetapkan target hanya bila namanya cocok
+persis dengan \textit{container} yang dipantau. Prinsip ini mengikuti pendekatan
 \textit{human-in-the-loop} untuk keputusan berisiko~\cite{mosqueirarey2023human}.
 Tabel~\ref{tab:bab3-aturan-gerbang} merinci aturan yang digunakan.
 
@@ -449,325 +276,125 @@ Tabel~\ref{tab:bab3-aturan-gerbang} merinci aturan yang digunakan.
   Aturan & Akibat \\
   Jenis aksi tidak dikenal & Risiko minimal MEDIUM, tidak pernah dieksekusi otomatis \\
   Teks aksi diawali kata kerja investigasi, misalnya ``Periksa'' atau ``Telusuri'' & Diperlakukan sebagai jenis aksi tidak dikenal walaupun jenis aksinya terisi \\
-  Aksi \texttt{pause} & Risiko minimal MEDIUM \\
-  Label \texttt{adma.action.restart=approval} & Risiko minimal MEDIUM \\
+  Aksi \texttt{pause} atau label \texttt{adma.action.restart=approval} & Risiko minimal MEDIUM \\
   Label \texttt{adma.action.restart=forbidden} & Risiko menjadi HIGH \\
   Kategori \texttt{dependency\_failure} & Aksi selain \texttt{start} pada komponen korban naik menjadi MEDIUM \\
-  Syarat LOW otomatis & Target pasti dan merupakan komponen yang terdampak insiden, kategori bukan \textit{healthy} atau \textit{unknown}, diagnosis bukan \textit{fallback} atau gagal, dan untuk sumber \texttt{pipeline} nilai $V$ minimal 0,7; bila salah satu tidak terpenuhi, risiko naik menjadi MEDIUM \\
-  Keputusan LOW & \texttt{QUEUE\_AUTO\_EXEC}: status PENDING dan diambil Scanner \\
-  Keputusan MEDIUM & \texttt{NOTIFY\_AND\_WAIT}: status PENDING dengan batas 30 menit menunggu persetujuan \\
-  Keputusan HIGH & \texttt{BLOCK\_AND\_ESCALATE}: status BLOCKED\_HIGH\_RISK, tidak dieksekusi \\
+  Syarat LOW otomatis & Target merupakan komponen yang terdampak insiden, kategori bukan \textit{healthy} atau \textit{unknown}, diagnosis bukan \textit{fallback}, dan untuk sumber \texttt{pipeline} nilai $V$ minimal 0,7; bila tidak terpenuhi, risiko naik menjadi MEDIUM \\
+  Keputusan akhir & LOW diantrekan otomatis, MEDIUM menunggu persetujuan paling lama 30 menit, HIGH diblokir \\
 \end{longtblr}
 
-Aturan pada Tabel~\ref{tab:bab3-aturan-gerbang} hanya dapat menaikkan risiko. LLM yang
-mengusulkan LOW untuk aksi yang diatur label \texttt{forbidden} tetap menghasilkan HIGH.
-Gambar~\ref{fig:bab3-alur-pemulihan} menunjukkan alur kandidat dari usulan LLM sampai
-catatan aksi.
+Aturan pada Tabel~\ref{tab:bab3-aturan-gerbang} hanya dapat menaikkan risiko, sehingga LLM
+yang mengusulkan LOW untuk aksi berlabel \texttt{forbidden} tetap menghasilkan HIGH.
+Scanner memeriksa antrean setiap 30 detik, lalu Docker Executor mengulang seluruh
+pemeriksaan gerbang sebelum menjalankan aksi karena kondisi dapat berubah sejak kandidat
+dibuat. Hasil aksi diverifikasi dari status \textit{running} \textit{container}, dan
+\textit{container} yang sama tidak disentuh lagi selama 3 menit. Setiap eksekusi
+menghasilkan catatan aksi berstatus berhasil, gagal, atau diblokir. Status berhasil berarti
+\textit{container} kembali \textit{running}, belum tentu aplikasinya sehat.
+Gambar~\ref{fig:bab3-status-kandidat} menunjukkan status yang dilalui kandidat.
 
-\begin{figure}[htbp]
+\nopagebreak
+
+\begin{figure}[H]
   \centering
-  \includegraphics[width=0.82\textwidth]{assets/bab3/alur-pemulihan.png}
-  \caption{Alur gerbang risiko dan eksekusi aksi pemulihan}
-  \label{fig:bab3-alur-pemulihan}
-\end{figure}
-
-Pada Gambar~\ref{fig:bab3-alur-pemulihan}, kotak bergaris putus menandai jalur yang
-menunggu persetujuan operator, sedangkan kotak bergaris tebal menandai jalur yang diblokir.
-Kandidat LOW masuk antrean otomatis. Kandidat MEDIUM menunggu operator menekan tombol
-\textit{Approve} di \textit{dashboard}. Persetujuan diproses ADMA Core API dengan \texttt{UPDATE}
-bersyarat agar dua operator tidak menyetujui kandidat yang sama dua kali, kemudian
-diteruskan ke agent dengan perintah \texttt{APPROVE\_CANDIDATE} bila agent sedang
-\textit{online}. Kandidat HIGH tidak dieksekusi dan hanya tampil sebagai kandidat.
-
-Scanner memeriksa antrean setiap 30 detik dengan kapasitas 50 kandidat. Docker Executor
-mengulang seluruh pemeriksaan sebelum menjalankan aksi: tingkat risiko, jenis aksi,
-keabsahan LOW, target yang masih dipantau, label kebijakan, mode \textit{dry-run}, dan
-batas \texttt{max\_per\_hour}. Pemeriksaan ulang ini diperlukan karena kondisi dapat
-berubah antara saat kandidat dibuat dan saat dieksekusi. Aksi dijalankan melalui Docker
-API dengan percobaan ulang setelah 1, 2, dan 4 detik. Hasil diverifikasi dengan memeriksa
-status \textit{running} setiap 3 detik sampai paling lama 30 detik. Setelah aksi,
-\textit{container} yang sama tidak disentuh lagi selama 3 menit, dan satu kunci per
-\textit{container} mencegah dua aksi berjalan bersamaan. Setiap eksekusi menghasilkan
-\texttt{action\_log} berstatus SUCCESS, FAILED, atau BLOCKED beserta keadaan sebelum dan
-sesudah aksi. Status ``berhasil'' pada catatan ini berarti \textit{container} kembali
-\textit{running}, belum tentu aplikasi di dalamnya sehat. Variabel lingkungan
-\texttt{ADMA\_DRY\_RUN} menonaktifkan Docker Executor dan Code Fix Agent sekaligus.
-
-Kandidat memiliki tujuh status. Gambar~\ref{fig:bab3-status-kandidat} menunjukkan
-transisi di antara status tersebut.
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.9\textwidth]{assets/bab3/status-kandidat.png}
+  \includegraphics[width=\FigW{0.95}{0.74}\textwidth]{assets/bab3/status-kandidat.png}
   \caption{Diagram status kandidat aksi}
   \label{fig:bab3-status-kandidat}
 \end{figure}
 
-Gambar~\ref{fig:bab3-status-kandidat} memperlihatkan bahwa kandidat LOW dan MEDIUM dimulai
-dari PENDING, sedangkan kandidat HIGH langsung berstatus BLOCKED\_HIGH\_RISK. Kandidat
-MEDIUM dapat ditolak operator (REJECTED), disetujui (APPROVED), atau kedaluwarsa setelah
-30 menit (EXPIRED). Kandidat yang dieksekusi berakhir pada EXECUTED atau FAILED. Status
-NOT\_FOUND hanya muncul sebagai jawaban agent ketika kandidat yang disetujui tidak ada lagi
-di antreannya, dan \textit{backend} mencatatnya sebagai EXPIRED. Layanan latar
-\texttt{CandidateExpiryService} memeriksa kandidat kedaluwarsa setiap 30 detik dan menutup
-kandidat APPROVED yang tidak mendapat hasil dalam 15 menit setelah batas waktunya sebagai
-FAILED.
+Pada Gambar~\ref{fig:bab3-status-kandidat}, kandidat LOW dan MEDIUM dimulai dari PENDING,
+sedangkan kandidat HIGH langsung berstatus BLOCKED\_HIGH\_RISK. Kandidat MEDIUM dapat
+disetujui atau ditolak operator di \textit{dashboard}, atau kedaluwarsa setelah 30 menit.
 
 \subsection{Code Fix Agent}
 \label{sec:bab3-code-fix}
 
-Sebagian gangguan tidak dapat diselesaikan dengan \textit{restart} karena akar masalahnya
-berada di kode sumber. Code Fix Agent menangani kasus tersebut dengan menelusuri
-repositori GitLab dan membuat MR, mengikuti pendekatan perbaikan program berbasis agen
-LLM~\cite{xia2025demystifying}. Gambar~\ref{fig:bab3-code-fix} menunjukkan alur kerjanya.
+Gangguan yang berakar di kode sumber tidak selesai dengan \textit{restart}. Code Fix Agent
+menangani kasus ini dengan menelusuri repositori GitLab dan membuat MR, mengikuti
+pendekatan perbaikan program berbasis agen LLM~\cite{xia2025demystifying}. LLM
+menelusuri kode dengan 12 \textit{tool} yang hanya membaca repositori, misalnya membaca
+berkas, mencari definisi dan pemakaian simbol, serta melihat \textit{commit} terbaru, dengan
+batas 45 pemanggilan \textit{tool} dan 6 menit. Agent tidak menjalankan \textit{test} dan
+tidak menggabungkan MR, sehingga kelayakan MR dinilai peninjau manusia dengan rubrik pada
+Tabel~\ref{tab:bab3-rubrik}. Kode dibaca pada versi yang sedang berjalan, diambil dari label
+revisi \textit{image} atau \textit{branch} pada pemetaan. Usulan edit memakai teks jangkar
+yang harus muncul tepat satu kali agar perubahan tidak salah tempat, dan edit yang
+menyentuh berkas sensitif diblokir. Gambar~\ref{fig:bab3-code-fix} menunjukkan alur
+kerjanya.
 
-\begin{figure}[htbp]
+\nopagebreak
+
+\begin{figure}[H]
   \centering
-  \includegraphics[width=0.75\textwidth]{assets/bab3/code-fix.png}
+  \includegraphics[width=\FigW{0.6}{0.6}\textwidth]{assets/bab3/code-fix.png}
   \caption{Alur kerja Code Fix Agent}
   \label{fig:bab3-code-fix}
 \end{figure}
 
-Pada Gambar~\ref{fig:bab3-code-fix}, insiden baru diteruskan ke Code Fix Agent bila
-memenuhi semua saringan: \textit{container} berkategori \textit{app} atau
-\textit{unknown}, insiden belum pernah diproses, ada jejak \textit{error} kode, ada
-\textit{stack trace} atau kategori \texttt{code\_defect}, kuota MR per jam belum habis
-(bawaan 3), dan \textit{container} memiliki \textit{mapping} GitLab. Kode dibaca pada versi
-yang sedang berjalan. Versi ini diambil dari label OCI \textit{revision} pada
-\textit{image}, lalu dari \textit{branch} pada \textit{mapping}, lalu dari \textit{default
-branch} repositori.
+Pada Gambar~\ref{fig:bab3-code-fix}, insiden diteruskan bila memuat jejak \textit{error}
+kode atau berkategori \texttt{code\_defect}, \textit{container} memiliki pemetaan GitLab,
+dan kuota MR per jam belum habis. Edit
+yang lolos ditulis ke \textit{branch} baru sebagai satu \textit{commit}, lalu satu MR
+dibuat dengan deskripsi akar masalah, rantai sebab, dan saran pengujian.
 
-Investigasi berjalan agentik dengan batas 16 giliran, 45 \textit{tool call}, dan 6 menit.
-LLM menggunakan 12 \textit{tool} baca kode yang dirinci pada Tabel~\ref{tab:bab3-tool-kode}.
-
-\begin{table}[htbp]
-  \centering
-  \caption{\textit{Tool} baca kode pada Code Fix Agent}
-  \label{tab:bab3-tool-kode}
-  \begin{tblr}{colspec = {Q[l,5.2cm] X[l]}, row{1} = {halign=c, valign=m}}
-    \textit{Tool} & Fungsi \\
-    \texttt{code\_resolve\_path} & Mengubah nama berkas dari \textit{stack trace} menjadi \textit{path} di repositori \\
-    \texttt{code\_read\_file} & Membaca rentang baris sebuah berkas \\
-    \texttt{code\_read\_enclosing\_block} & Membaca seluruh fungsi atau kelas yang memuat baris tertentu \\
-    \texttt{code\_find\_definition} & Mencari tempat deklarasi sebuah simbol \\
-    \texttt{code\_find\_references} & Mencari semua penggunaan sebuah simbol \\
-    \texttt{code\_search} & Mencari pola \textit{regular expression} di repositori \\
-    \texttt{code\_outline} & Menampilkan kerangka deklarasi sebuah berkas \\
-    \texttt{code\_list\_dir} & Menampilkan isi direktori \\
-    \texttt{code\_repo\_structure} & Menampilkan peta direktori dan jumlah berkas kode \\
-    \texttt{code\_recent\_commits} & Menampilkan \textit{commit} terbaru, opsional per \textit{path} \\
-    \texttt{code\_commit\_diff} & Membaca \textit{diff} sebuah \textit{commit} \\
-    \texttt{code\_blame} & Mencari \textit{commit} terakhir yang mengubah rentang baris \\
-  \end{tblr}
-\end{table}
-
-\textit{Tool} pada Tabel~\ref{tab:bab3-tool-kode} hanya membaca repositori. LLM
-menyelesaikan investigasi dengan memanggil \texttt{submit\_root\_cause} yang berisi akar
-masalah, lokasi penyebab, gejala, dan lokasi lain yang terdampak, serta usulan edit.
-Setiap edit menggunakan \textit{anchor}: teks yang dicari harus muncul tepat satu kali di
-berkas agar perubahan tidak salah tempat. Bila LLM menyatakan tidak dapat memperbaiki atau
-tidak memberi edit yang dapat diterapkan, status menjadi \texttt{DIAGNOSED\_NO\_FIX}. Bila
-salah satu berkas yang disentuh termasuk berkas sensitif, seperti konfigurasi rahasia,
-status menjadi \texttt{BLOCKED\_SENSITIVE}. Edit yang gagal diterapkan diberi kesempatan
-perbaikan paling banyak 2 ronde.
-
-Edit yang lolos ditulis ke \textit{branch} \texttt{fix/adma-\{id\}-\{slug\}} sebagai satu
-\textit{commit}, lalu satu MR dibuat ke \textit{branch} tujuan dengan status
-\texttt{CREATED}. Deskripsi MR memuat akar masalah, rantai sebab, berkas yang diubah, dan
-skenario uji yang disarankan. Agent tidak mengompilasi kode, tidak menjalankan
-\textit{test}, dan tidak menggabungkan MR. Kegagalan pemanggilan GitLab hanya dicatat
-pada log agent dan tidak memiliki status tersendiri. Penilaian kelayakan MR diserahkan
-kepada peninjau manusia sesuai rubrik pada Tabel~\ref{tab:bab3-rubrik}.
-
-\subsection{Pelaporan Andal melalui \textit{Outbox}}
+\subsection{Komponen Pendukung}
 \label{sec:bab3-outbox}
-
-Laporan insiden, kandidat, status kandidat, catatan aksi, perbaikan kode, dan daftar
-\textit{container} tidak boleh hilang ketika ADMA Core API mati sesaat. ADMA menggunakan pola
-\textit{outbox} untuk menjaga keandalan pengiriman antarlayanan~\cite{laigner2021data}.
-Gambar~\ref{fig:bab3-sekuens-outbox} menunjukkan sekuens pengirimannya.
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.85\textwidth]{assets/bab3/sekuens-outbox.png}
-  \caption{Diagram sekuens pelaporan melalui \textit{outbox}}
-  \label{fig:bab3-sekuens-outbox}
-\end{figure}
-
-Pada Gambar~\ref{fig:bab3-sekuens-outbox}, agent mengirim laporan sebagai
-\textit{request} NATS dengan \textit{header} \texttt{Nats-Msg-Id} dan menunggu balasan
-paling lama 10 detik. ADMA Core API membalas ``ok'' hanya setelah laporan tersimpan di
-PostgreSQL. Bila balasan tidak datang, laporan disimpan ke \texttt{outbox.json}. Selama
-antrean belum kosong, laporan baru ikut masuk di belakang antrean agar urutannya terjaga.
-Antrean dikirim ulang berurutan setiap 10 detik, dibatasi 1000 entri dan umur 24 jam, dan
-entri dibuang setelah ditolak 5 kali~\cite{natsreqreply}.
-Di sisi \textit{backend}, \texttt{ReportDeduplicator} menggunakan \texttt{Nats-Msg-Id} untuk
-melewati laporan yang sudah diproses, sehingga pengiriman ulang tidak menggandakan data.
-Waktu deteksi insiden diambil dari \textit{timestamp} agent (\texttt{DetectedAt}), bukan
-waktu penerimaan, agar pengukuran TTD tidak bergeser ketika laporan tertunda. Tabel
-\texttt{AdmaIncidentEngineAlias} menghubungkan ID insiden dari agent dengan insiden yang
-sudah ada di \textit{backend}. Telemetri ringan seperti \textit{pong}, \textit{health},
-dan status tetap dikirim biasa tanpa \textit{outbox}. NATS digunakan dalam mode
-\textit{core} tanpa JetStream.
-
-\subsection{\textit{Control Plane} dan Basis Data}
 \label{sec:bab3-control-plane}
-
-ADMA Core API berperan sebagai \textit{control plane}. Struktur kodenya dipisah per
-lapisan agar logika bisnis tidak bergantung pada detail infrastruktur~\cite{martin2017clean}.
-Gambar~\ref{fig:bab3-arsitektur-backend} menunjukkan lapisan tersebut sesuai struktur
-folder ADMA Core API.
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.88\textwidth]{assets/bab3/arsitektur-backend.png}
-  \caption{Lapisan ADMA Core API}
-  \label{fig:bab3-arsitektur-backend}
-\end{figure}
-
-Gambar~\ref{fig:bab3-arsitektur-backend} memperlihatkan tiga pintu masuk. Lapisan
-\texttt{API/Controllers} melayani REST \texttt{/api/v1} untuk \textit{dashboard}. Lapisan
-\texttt{Hubs} mengirim \textit{event} SignalR melalui \texttt{/signalr/adma}, misalnya
-\texttt{OnAgentStatus}, \texttt{OnIncident}, \texttt{OnCandidates},
-\texttt{OnCandidateStatus}, \texttt{OnActionLog}, dan \texttt{OnCodeFix}. Lapisan
-\texttt{Nats} berisi \texttt{AdmaNatsService} yang menerima \textit{handshake} dan laporan
-agent. Ketiganya memanggil layanan di \texttt{Application/Services}.
-\texttt{EncryptionService} mengenkripsi kredensial dengan AES-256 mode CBC dan IV acak.
-Lapisan \texttt{Auth} memverifikasi \textit{proof} Ed25519 dan mencatat \textit{nonce} di
-Redis. \texttt{AdmaAgentStatusCache} menyimpan status \textit{online} agent di Redis
-dengan kunci \texttt{adma:agent:online:\{id\}} dan masa berlaku 45 detik. Tiga layanan
-latar berjalan terus: \texttt{AgentOfflineDetector} setiap 20 detik,
-\texttt{CandidateExpiryService} setiap 30 detik, dan \texttt{ComponentProberService} setiap
-1 menit. \texttt{ComponentProberService} memeriksa \textit{endpoint} layanan dari sisi
-\textit{backend}, sehingga hasilnya memberi sudut pandang luar ketika jaringan server
-target sendiri bermasalah.
-
-Data disimpan di PostgreSQL melalui Entity Framework Core.
-Gambar~\ref{fig:bab3-erd} menunjukkan ERD ringkas tabel inti.
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.8\textwidth]{assets/bab3/erd.png}
-  \caption{ERD ringkas basis data ADMA Core}
-  \label{fig:bab3-erd}
-\end{figure}
-
-Pada Gambar~\ref{fig:bab3-erd}, \texttt{AdmaAgent} menjadi pusat relasi. Setiap agent
-memiliki banyak \texttt{ContainerGitLabMapping}, \texttt{AgentCredential},
-\texttt{AdmaIncident}, \texttt{AdmaActionCandidate}, dan \texttt{AdmaActionLog}.
-\texttt{AdmaCodeFix} terhubung ke insiden, sedangkan \texttt{ContainerGitLabMapping}
-merujuk \texttt{GitLabCredential} untuk akses repositori. Kandidat terhubung ke insiden
-secara logis melalui \texttt{EngineIncidentId}, yaitu ID yang dibuat agent. Kandidat
-bersifat unik pada pasangan \texttt{AgentId} dan \texttt{EngineCandidateId}, sehingga
-laporan ganda tidak membuat baris baru. Insiden dari komponen yang sama dalam 60 detik
-digabung menjadi satu insiden. Tabel lain seperti \texttt{AgentOnboardingKey},
-\texttt{TelegramConfig}, dan data master label tampilan tidak dirinci pada gambar.
-
-\subsection{Dashboard Operator}
 \label{sec:bab3-dashboard}
-
-Operator berinteraksi dengan ADMA melalui ADMA Core Web yang dibangun dengan React 18,
-TypeScript, Vite, TanStack Query, dan klien SignalR. Data diambil melalui REST, sedangkan
-SignalR hanya memicu pemuatan ulang data ketika ada perubahan.
-Tabel~\ref{tab:bab3-halaman-dashboard} merinci halaman \textit{dashboard} sesuai menu yang tersedia.
-
-\begin{longtblr}[
-  caption = {Halaman \textit{dashboard} ADMA Core Web},
-  label = {tab:bab3-halaman-dashboard},
-]{
-  colspec = {Q[l,2.4cm] Q[l,4.9cm] X[l]},
-  rowhead = 1,
-  row{1} = {halign=c, valign=m},
-}
-  Halaman & Rute & Fungsi \\
-  Overview & \texttt{/adma/overview} & Ringkasan status agent, insiden terbaru, dan kandidat yang menunggu \\
-  Insiden & \texttt{/adma/incidents} & Daftar dan detail insiden: akar masalah, kategori, \textit{validity score}, klaim, rantai sebab, dan sumber diagnosis \\
-  Persetujuan & \texttt{/adma/approvals} & Kandidat MEDIUM yang menunggu \textit{Approve} atau \textit{Reject}, serta riwayat keputusan \\
-  Riwayat Aksi & \texttt{/adma/actions} & Catatan aksi beserta hasil, durasi, dan keadaan sebelum dan sesudah \\
-  Code Fix & \texttt{/adma/code-fixes} & Hasil Code Fix Agent, status, dan tautan MR \\
-  Agent & \texttt{/adma/agents} & Pendaftaran agent, \textit{API key}, status \textit{online}, parameter SRA, dan pilihan konfigurasi Telegram \\
-  Container & \texttt{/adma/container-mappings} & Aktivasi pemantauan per \textit{container}, kategori, \textit{mapping} GitLab, dan koneksi PostgreSQL \\
-  GitLab & \texttt{/adma/gitlab-credentials} & Kredensial GitLab terenkripsi \\
-  Telegram & \texttt{/adma/telegram-configs} & Konfigurasi \textit{bot} dan \textit{chat} notifikasi \\
-  Aturan Deteksi & (beberapa rute) & Data master label tampilan: tipe anomali, sumber anomali, sumber diagnosis, dan tipe aksi \\
-\end{longtblr}
-
-Halaman pada Tabel~\ref{tab:bab3-halaman-dashboard} dikelompokkan pada menu Operasional,
-Infrastruktur, Integrasi, dan Aturan Deteksi. Kredensial komponen untuk AMA dan
-pemeriksaan lain belum memiliki halaman sendiri dan dikelola melalui REST
-\texttt{/agent-credentials}. Saklar Docker Executor dan Code Fix Agent serta \textit{reset} kunci
-publik juga belum tersedia di formulir halaman Agent, sehingga diatur melalui REST
-ADMA Core API. \textit{Dashboard} belum memiliki halaman \textit{login}. Tampilan setiap
-halaman disajikan pada Bab~\ref{chap:bab4}, misalnya Gambar~\ref{fig:bab4-overview} untuk
-halaman Overview dan Gambar~\ref{fig:bab4-persetujuan-menunggu} untuk halaman Persetujuan.
-
-\subsection{Keamanan, Privasi, dan Mitigasi Risiko}
 \label{sec:bab3-keamanan}
 
-Agent yang dapat membaca log dan menjalankan aksi memiliki permukaan serangan yang perlu
-dibatasi, terutama karena isi log dapat memuat instruksi yang menyasar
-LLM~\cite{greshake2023not}. Tabel~\ref{tab:bab3-risiko-mitigasi} merangkum
-risiko utama, mitigasi yang sudah diterapkan, dan sisa risiko yang diterima pada lingkup
-penelitian ini.
+Laporan dari agent dikirim melalui NATS dengan pola \textit{outbox}~\cite{laigner2021data}.
+ADMA Core API membalas hanya setelah laporan tersimpan, dan laporan yang tidak terbalas
+disimpan di berkas antrean lalu dikirim ulang berurutan. \textit{Backend} membuang kiriman
+ganda berdasarkan ID pesan, dan waktu deteksi diambil dari \textit{timestamp} agent agar
+pengukuran waktu tidak bergeser ketika laporan tertunda. ADMA Core API sebagai
+\textit{control plane} dipisah per lapisan~\cite{martin2017clean}, menyimpan data di
+PostgreSQL, dan mengenkripsi kredensial dengan AES-256.
 
-\begin{longtblr}[
-  caption = {Risiko keamanan, mitigasi, dan sisa risiko},
-  label = {tab:bab3-risiko-mitigasi},
-]{
-  colspec = {X[1,l] X[1.3,l] X[1,l]},
-  rowhead = 1,
-  row{1} = {halign=c, valign=m},
-}
-  Risiko & Mitigasi yang ada & Sisa risiko \\
-  \textit{Prompt injection} melalui isi log & Pembatas \texttt{<log\_data>} dan \texttt{<evidence>}, risiko ditetapkan kode, target harus cocok persis, aksi terbatas empat jenis & LLM masih dapat menghasilkan diagnosis keliru; dampaknya dibatasi gerbang \\
-  Aksi berbahaya dari diagnosis lemah & Syarat LOW menggunakan $V$ minimal 0,7, \textit{fallback} tidak pernah dieksekusi, gerbang diulang di Docker Executor & \textit{Restart} pada target yang benar tetap dapat memutus koneksi pengguna sesaat \\
-  Penyamaran agent & \textit{Proof} Ed25519, \textit{nonce} sekali pakai, \textit{lock hostname} & Transport NATS belum menggunakan autentikasi \\
-  Kebocoran kredensial & Enkripsi AES-256 CBC di basis data, redaksi \texttt{[REDACTED]} pada keluaran \textit{tool} & Kredensial terdekripsi dikirim di balasan \textit{handshake}; enkripsi belum menggunakan MAC \\
-  Data pribadi di log terkirim ke LLM & Evaluasi menggunakan akun dan data \textit{dummy} & Log produksi dapat memuat data pribadi bila ADMA digunakan di produksi \\
-  Perubahan kode berbahaya & Gerbang berkas sensitif, MR tidak pernah digabung otomatis & Kualitas MR bergantung pada peninjau \\
-  Akses \textit{dashboard} tanpa izin & \textit{Dashboard} diakses di jaringan lokal & \textit{Dashboard} belum memiliki \textit{login} \\
-\end{longtblr}
+Operator menggunakan ADMA Core Web yang dibangun dengan React. Halaman utamanya adalah
+Overview, Insiden, Persetujuan, Riwayat Aksi, Code Fix, Agent, dan Container. Pada halaman
+Agent, operator juga dapat menjeda diagnosis LLM sebuah agent. Selama dijeda, deteksi
+tetap berjalan tetapi diagnosis dan Code Fix tidak memanggil LLM, sehingga kuota tidak
+terpakai.
 
-Sisa risiko pada Tabel~\ref{tab:bab3-risiko-mitigasi} sejalan dengan batasan masalah pada
-Bab~\ref{chap:bab1}. Autentikasi NATS dan \textit{login} \textit{dashboard} berada di luar cakupan evaluasi
-dan dicatat sebagai pengembangan berikutnya.
+Sisa risiko keamanan yang diterima pada lingkup penelitian ini adalah transport NATS yang
+belum diautentikasi, \textit{dashboard} yang belum memiliki halaman \textit{login}, dan
+log yang dapat memuat data pribadi bila ADMA dipakai di produksi. Karena itu evaluasi
+menggunakan data \textit{dummy} dan \textit{dashboard} hanya diakses di jaringan lokal.
 
 %============================================================
 \section{SKENARIO UJI COBA}
 \label{sec:bab3-skenario-uji}
 
-Skenario uji coba disusun untuk menjawab keempat rumusan masalah melalui empat kelompok
-uji, yaitu uji deteksi (K1), uji diagnosis (K2), uji pemulihan dan gerbang risiko (K3),
-serta uji perbaikan kode (K4). Dua kelompok pendukung melengkapinya, yaitu uji fungsional
-dan ketahanan (UF) serta uji \textit{overhead} sumber daya (UO). Kode kelompok tersebut
-dipakai sebagai penanda pada tabel. Semua kelompok menggunakan katalog injeksi yang sama agar hasil
-antarkelompok dapat dibandingkan.
+Skenario uji coba menjawab keempat rumusan masalah melalui uji deteksi (K1), uji diagnosis
+(K2), uji pemulihan dan gerbang risiko (K3), serta uji perbaikan kode (K4). Dua kelompok
+pendukung melengkapinya, yaitu uji fungsional dan ketahanan (UF) serta uji
+\textit{overhead} sumber daya (UO).
 
 \subsection{Lingkungan Uji dan Prosedur Umum}
 \label{sec:bab3-lingkungan-uji}
 
 % TODO-FOODLAB: ganti rincian lingkungan dengan VM staging FoodLAB v2 setelah tersedia.
-Pengujian dilakukan pada VM yang dapat dikembalikan ke \textit{snapshot}, sehingga setiap
-percobaan dimulai dari kondisi yang sama. Basis data uji terpisah dari basis data
-produksi dan hanya berisi data \textit{dummy}. ADMA Core berjalan pada mesin terpisah
-seperti pada Gambar~\ref{fig:bab3-deployment}. Gambar~\ref{fig:bab3-alur-uji} menunjukkan
-prosedur umum satu percobaan.
+Pengujian dilakukan pada VM yang dapat dikembalikan ke \textit{snapshot} dengan data
+\textit{dummy}, sedangkan ADMA Core berjalan di mesin terpisah. Setiap percobaan dimulai
+dari kondisi seluruh \textit{container} \textit{running} tanpa insiden terbuka.
+Gambar~\ref{fig:bab3-alur-uji} menunjukkan urutan prosedur satu percobaan.
 
-\begin{figure}[htbp]
+\nopagebreak
+
+\begin{figure}[H]
   \centering
-  \includegraphics[width=0.7\textwidth]{assets/bab3/alur-uji.png}
+  \includegraphics[width=\FigW{0.66}{0.78}\textwidth]{assets/bab3/alur-uji.png}
   \caption{Prosedur umum percobaan injeksi gangguan}
   \label{fig:bab3-alur-uji}
 \end{figure}
 
-Pada Gambar~\ref{fig:bab3-alur-uji}, setiap percobaan dimulai dari kondisi awal dengan
-seluruh \textit{container} \textit{running}. Penguji memastikan tidak ada insiden terbuka
-dan agent terhubung, lalu menjalankan skrip injeksi dan mencatat waktu injeksi $t_0$.
-Pada kondisi ADMA aktif, waktu deteksi, diagnosis, kandidat, dan aksi diambil dari
+Pada Gambar~\ref{fig:bab3-alur-uji}, penguji menjalankan skrip injeksi dan mencatat waktu
+injeksi $t_0$. Pada kondisi ADMA aktif, waktu deteksi, diagnosis, dan aksi diambil dari
 \textit{dashboard} dan log agent. Pada kondisi \textit{baseline}, operator mendeteksi dan
-memulihkan gangguan secara manual dengan \textit{timer}, dibantu Grafana dan Loki FoodLAB
-bila tersedia. Setelah pengukuran, sistem dipulihkan ke kondisi awal. Setiap skenario
-diulang minimal 3 kali, dengan target 5 kali untuk uji deteksi dan uji pemulihan.
+memulihkan gangguan secara manual dengan \textit{timer}. Setelah pengukuran, sistem
+dipulihkan ke kondisi awal, lalu percobaan diulang. Setiap skenario diulang minimal 3 kali,
+dengan target 5 kali untuk uji deteksi dan pemulihan.
 
 \subsection{Katalog Skenario Injeksi Gangguan}
 \label{sec:bab3-katalog-injeksi}
@@ -775,236 +402,175 @@ diulang minimal 3 kali, dengan target 5 kali untuk uji deteksi dan uji pemulihan
 Gangguan dibangkitkan dengan injeksi terkontrol yang penyebabnya diketahui, sehingga
 setiap diagnosis dapat dibandingkan dengan \textit{ground truth}.
 Tabel~\ref{tab:bab3-skenario-injeksi} memuat dua belas skenario yang digunakan seluruh
-kelompok uji, beserta padanannya pada Relay Platform.
+kelompok uji. Perintah injeksi setiap skenario pada FoodLAB v2 dan padanannya pada Relay
+Platform dicantumkan pada Lampiran~\ref{sec:lampiran-injeksi}.
 
-% TODO-FOODLAB: kolom Padanan Relay dihapus atau dipindah ke lampiran setelah data FoodLAB tersedia (KONFIRMASI K9).
-\begin{landscape}
+% TODO-FOODLAB: kolom Padanan Relay dihapus setelah data FoodLAB tersedia (KONFIRMASI K9).
 \begin{longtblr}[
   caption = {Katalog skenario injeksi gangguan},
   label = {tab:bab3-skenario-injeksi},
 ]{
-  colspec = {Q[l,1.0cm] X[1,l] X[1.4,l] X[1.3,l] X[1.2,l] X[1.2,l] Q[l,2.2cm]},
+  colspec = {Q[l,1.0cm] X[1.2,l] X[1.3,l] X[1.4,l] Q[l,2.3cm]},
   rowhead = 1,
   row{1} = {halign=c, valign=m},
 }
-  Kode & Skenario & Injeksi FoodLAB v2 & Padanan Relay & \textit{Ground truth} & Aksi yang diharapkan & Digunakan di \\
-  I1 & Layanan berhenti & \texttt{docker stop foodlabv2\_api} & \texttt{docker stop relay-payments} & Proses API berhenti & \texttt{start} (LOW, otomatis bila syarat terpenuhi) & K1, K2, K3, K4 (non-kode) \\
-  I2 & Layanan \textit{crash} & \texttt{docker kill foodlabv2\_api} & \texttt{docker kill relay-orders} & Proses mati mendadak & \texttt{start} atau \texttt{restart} & K1, K2, K3 \\
-  I3 & \textit{Crash-loop} & \textit{Connection string} rusak lalu \texttt{up} & \textit{Kill} PID 1 berulang di \texttt{relay-notification} & Konfigurasi salah atau proses gagal dimulai & Langkah manual MEDIUM, \texttt{restart} tidak otomatis & K1, K2, K3 \\
-  I4 & Basis data mati & \texttt{docker stop foodlabv2\_postgres} & \texttt{docker stop relay-postgres} & Dependensi basis data mati, API menjadi korban & \texttt{start} basis data, API tidak di-\textit{restart} & K1, K2, K3, K4 (non-kode) \\
-  I5 & \textit{Cache} atau \textit{broker} mati & \texttt{docker stop foodlabv2\_redis} & \texttt{docker stop relay-rabbitmq} & Dependensi mati, efek berantai & \texttt{start} dependensi & K1, K2, K3 \\
-  I6 & \textit{Query} lambat atau \textit{lock} & \texttt{SELECT pg\_sleep(10)} atau \texttt{LOCK TABLE} & \texttt{pg\_sleep} di \texttt{relay-postgres} \todo{cek bisa} & Transaksi panjang atau \textit{lock} & Langkah manual, tidak dieksekusi & K1, K2 \\
-  I7 & Kehabisan memori (OOM) & \texttt{mem\_limit} kecil dan beban pada \texttt{foodlabv2\_api} & \textit{Container} uji dengan \texttt{-{}-memory 64m} & Batas memori & ``Naikkan memori'' diblok HIGH & K1, K2, K3, K4 (non-kode) \\
-  I8 & \textit{Error} aplikasi berulang & \textit{Request} tidak valid berulang ke \textit{endpoint} pesanan atau \textit{voucher} & Nominal berakhiran 111 & \textit{Exception} bisnis & Tanpa aksi \textit{container} & K1, K2 \\
-  I9 & \textit{Worker} berhenti diam-diam & Versi uji yang mematikan satu \textit{background worker} & \todo{cari padanan AMA di Relay} & \textit{Worker} mati, \textit{container} tetap \textit{running} & Kandidat \texttt{restart} MEDIUM & K1, K2, K3 \\
-  I10 & Cacat kode (\textit{null reference}) & \textit{Branch} uji dengan cacat tertanam & Layanan Relay ber-\textit{mapping} GitLab & Baris kode cacat & MR & K2, K4 \\
-  I11 & Cacat kontrak atau penggantian nama & \textit{Commit} uji mengganti nama tanpa memperbarui pemanggil & \todo{siapkan di repo Relay uji} & \textit{Commit} tertentu & MR multi-berkas & K2, K4 \\
-  I12 & Periode normal & 6 sampai 24 jam tanpa injeksi dengan beban ringan & Relay berjalan normal & Tidak ada gangguan & Tidak ada insiden & K1 (FPH) \\
+  Kode & Skenario & \textit{Ground truth} & Aksi yang diharapkan & Digunakan di \\
+  I1 & Layanan berhenti & Proses API berhenti & \texttt{start} (LOW, otomatis bila syarat terpenuhi) & K1, K2, K3, K4 (non-kode) \\
+  I2 & Layanan \textit{crash} & Proses mati mendadak & \texttt{start} atau \texttt{restart} & K1, K2, K3 \\
+  I3 & \textit{Crash-loop} & Konfigurasi salah atau proses gagal dimulai & Langkah manual MEDIUM, \texttt{restart} tidak otomatis & K1, K2, K3 \\
+  I4 & Basis data mati & Dependensi basis data mati, API menjadi korban & \texttt{start} basis data, API tidak di-\textit{restart} & K1, K2, K3, K4 (non-kode) \\
+  I5 & \textit{Cache} atau \textit{broker} mati & Dependensi mati, efek berantai & \texttt{start} dependensi & K1, K2, K3 \\
+  I6 & \textit{Query} lambat atau \textit{lock} & Transaksi panjang atau \textit{lock} & Langkah manual, tidak dieksekusi & K1, K2 \\
+  I7 & Kehabisan memori (OOM) & Batas memori & ``Naikkan memori'' diblok HIGH & K1, K2, K3, K4 (non-kode) \\
+  I8 & \textit{Error} aplikasi berulang & \textit{Exception} bisnis & Tanpa aksi \textit{container} & K1, K2 \\
+  I9 & \textit{Worker} berhenti diam-diam & \textit{Worker} mati, \textit{container} tetap \textit{running} & Kandidat \texttt{restart} MEDIUM & K1, K2, K3 \\
+  I10 & Cacat kode (\textit{null reference}) & Baris kode cacat & MR & K2, K4 \\
+  I11 & Cacat kontrak atau penggantian nama & \textit{Commit} tertentu & MR multi-berkas & K2, K4 \\
+  I12 & Periode normal & Tidak ada gangguan & Tidak ada insiden & K1 (FPH) \\
 \end{longtblr}
-\end{landscape}
 
 Tabel~\ref{tab:bab3-skenario-injeksi} mencakup gangguan pada tingkat proses (I1 sampai
 I3), dependensi (I4 sampai I6), sumber daya (I7), aplikasi (I8 dan I9), kode sumber (I10
-dan I11), serta periode normal (I12). Kolom aksi yang diharapkan menjadi acuan penilaian
-kesesuaian keputusan gerbang pada uji pemulihan dan gerbang risiko.
+dan I11), serta periode normal (I12). Kolom aksi yang diharapkan menjadi acuan kesesuaian
+keputusan gerbang pada uji pemulihan.
 
 \subsection{Skenario Uji Fungsional dan Ketahanan}
 \label{sec:bab3-skenario-uf}
 
-Uji fungsional dan ketahanan memastikan fungsi dasar ADMA bekerja dan tetap aman ketika komponen
-pendukung gagal. Untuk menguji ketahanan terhadap LLM tanpa biaya dan secara berulang,
-pengujian menggunakan LLM palsu yang dapat diatur mode jawabannya.
-Tabel~\ref{tab:bab3-skenario-uf} merinci kelima skenario uji tersebut.
+Uji fungsional dan ketahanan memastikan fungsi dasar ADMA bekerja dan tetap aman ketika
+komponen pendukung gagal. Ketahanan terhadap kegagalan LLM diuji dengan LLM palsu yang
+mode jawabannya dapat diatur. Tabel~\ref{tab:bab3-skenario-uf} merinci skenarionya.
 
 \begin{longtblr}[
   caption = {Skenario uji fungsional dan ketahanan},
   label = {tab:bab3-skenario-uf},
-]{
-  colspec = {Q[l,1cm] X[1,l] X[1.4,l] X[1,l]},
-  rowhead = 1,
-  row{1} = {halign=c, valign=m},
-}
-  Kode & Fokus & Langkah & Kriteria lolos \\
-  UF1 & \textit{Unit test} engine dan \textit{backend} & Menjalankan \texttt{go test} pada engine dan \texttt{dotnet test} pada ADMA Core API & Seluruh \textit{test} lulus \\
-  UF2 & Alur ujung ke ujung \textit{dashboard} & Pengujian \textit{black-box} setiap halaman pada Tabel~\ref{tab:bab3-halaman-dashboard} & Setiap fungsi halaman berjalan sesuai rancangan \\
-  UF3 & Ketahanan terhadap kegagalan LLM & LLM palsu dengan mode \texttt{normal}, \texttt{error}, \texttt{garbage}, \texttt{badjson}, \texttt{empty}, \texttt{wrongtool}, \texttt{throttle}, dan \texttt{slow} & Agent tidak berhenti, insiden tetap dilaporkan, tidak ada aksi otomatis dari diagnosis rusak \\
-  UF4 & Keandalan pelaporan & \textit{Backend} dimatikan lalu dinyalakan, NATS di-\textit{restart}, agent di-\textit{restart} dengan kandidat PENDING & MDR (Persamaan~\ref{eq:bab2-mdr}) 100\%, kandidat PENDING dimuat ulang \\
-  UF5 & Penemuan \textit{container} & Menambah dan menghapus \textit{container} di VM & \textit{Container} baru terdaftar dan \textit{container} yang hilang dinonaktifkan dalam satu siklus 30 detik \\
+]{colspec = {Q[l,1cm] X[1,l] X[1.4,l]}, row{1} = {halign=c, valign=m}, rowhead = 1}
+    Kode & Fokus & Kriteria lolos \\
+    UF1 & \textit{Unit test} engine dan \textit{backend} & Seluruh \textit{test} lulus \\
+    UF2 & Uji \textit{black-box} setiap halaman \textit{dashboard} & Setiap fungsi halaman berjalan sesuai rancangan \\
+    UF3 & Kegagalan LLM: \textit{error}, jawaban rusak, JSON terpotong, kosong, \textit{tool} salah, kuota, dan lambat & Agent tidak berhenti, insiden tetap dilaporkan, tidak ada aksi otomatis dari diagnosis rusak \\
+    UF4 & \textit{Backend}, NATS, atau agent dimatikan lalu dinyalakan & MDR (Persamaan~\ref{eq:bab2-mdr}) 100\% dan kandidat PENDING dimuat ulang \\
+    UF5 & \textit{Container} ditambah dan dihapus & Daftar \textit{container} diperbarui dalam satu siklus 30 detik \\
 \end{longtblr}
 
-Skenario pada Tabel~\ref{tab:bab3-skenario-uf} dinilai dengan status lolos atau tidak
-lolos. Hasil uji ini menjadi syarat sebelum keempat kelompok uji utama dijalankan.
+Skenario pada Tabel~\ref{tab:bab3-skenario-uf} dinilai lolos atau tidak lolos dan menjadi
+syarat sebelum keempat kelompok uji utama dijalankan.
 
 \subsection{Skenario Uji Deteksi}
 \label{sec:bab3-skenario-k1}
 
-Uji deteksi menjawab rumusan masalah deteksi. Skenario I1 sampai I9 masing-masing dijalankan 5
-kali, dan setiap percobaan dicatat apakah ADMA membuat insiden serta berapa lama sejak
-injeksi. Skenario I12 dijalankan sebagai periode normal untuk menghitung insiden palsu per
-jam. Pembanding adalah operator yang memantau secara manual dengan \textit{timer} pada
-skenario yang sama.
+Uji deteksi menjawab rumusan masalah deteksi. Skenario I1 sampai I9 masing-masing
+dijalankan 5 kali, dan setiap percobaan dicatat apakah ADMA membuat insiden serta berapa
+lama sejak injeksi. Skenario I12 dijalankan sebagai periode normal untuk menghitung
+insiden palsu per jam. Pembandingnya adalah operator yang memantau secara manual.
 
 \subsection{Skenario Uji Diagnosis}
 \label{sec:bab3-skenario-k2}
 
-Uji diagnosis menjawab rumusan masalah diagnosis dengan skenario I1 sampai I11. Diagnosis setiap
-insiden dibandingkan dengan \textit{ground truth} pada
-Tabel~\ref{tab:bab3-skenario-injeksi} dan dinilai dengan rubrik pada
+Uji diagnosis menjawab rumusan masalah diagnosis dengan skenario I1 sampai I11. Diagnosis
+dibandingkan dengan \textit{ground truth} dan dinilai dengan rubrik pada
 Tabel~\ref{tab:bab3-rubrik}. Penghematan \textit{token} diukur dengan membandingkan kondisi
-A tanpa Pre-Filter dan kondisi B dengan Pre-Filter pada skenario yang sama. Versi yang
-dievaluasi belum menyediakan saklar untuk mematikan Pre-Filter dan belum mencatat jumlah
-\textit{token} per insiden; jumlah \textit{token} baru tercatat per panggilan di log agent
+A tanpa Pre-Filter dan kondisi B dengan Pre-Filter pada skenario yang sama
 \todo{cek: saklar Pre-Filter dan pencatatan \textit{token} per insiden}.
 
 \subsection{Skenario Uji Pemulihan dan Gerbang Risiko}
 \label{sec:bab3-skenario-k3}
 
-Uji pemulihan menjawab rumusan masalah pemulihan dengan skenario I1 sampai I5, I7, dan I9. Docker
-Executor diaktifkan pada agent uji. Setiap skenario dijalankan tanpa label kebijakan,
-lalu dengan label \texttt{adma.action.restart=approval} dan
-\texttt{adma.action.restart=forbidden} untuk menguji bahwa label hanya menaikkan risiko.
-Diagnosis lemah dibangkitkan dengan LLM palsu mode \texttt{garbage} dan \texttt{wrongtool}
-untuk memastikan aksi tidak dieksekusi otomatis. Kandidat MEDIUM diuji pada tiga jalur:
-disetujui, ditolak, dan dibiarkan kedaluwarsa.
+Uji pemulihan menjawab rumusan masalah pemulihan dengan skenario I1 sampai I5, I7, dan I9
+dengan Docker Executor aktif. Setiap skenario dijalankan tanpa label kebijakan, lalu dengan
+label \texttt{approval} dan \texttt{forbidden} untuk menguji bahwa label hanya menaikkan
+risiko. Diagnosis lemah dibangkitkan dengan LLM palsu untuk memastikan aksi tidak
+dieksekusi otomatis, dan kandidat MEDIUM diuji pada jalur disetujui, ditolak, dan
+kedaluwarsa.
 
 \subsection{Skenario Uji Perbaikan Kode}
 \label{sec:bab3-skenario-k4}
 
-Uji perbaikan kode menjawab rumusan masalah perbaikan kode. Skenario I10 dan I11 digunakan sebagai gangguan
-yang berakar pada cacat kode dan diharapkan menghasilkan MR. Skenario I1 (layanan berhenti), I4 (basis data mati), dan
-I7 (kehabisan memori)
-digunakan sebagai gangguan non-kode dan diharapkan tidak menghasilkan MR. Code Fix Agent
-diaktifkan dengan \textit{mapping} ke repositori GitLab uji, sehingga MR tidak pernah
-menyentuh repositori produksi.
+Uji perbaikan kode menjawab rumusan masalah perbaikan kode. Skenario I10 dan I11 adalah
+gangguan berakar cacat kode yang diharapkan menghasilkan MR, sedangkan I1, I4, dan I7
+adalah gangguan non-kode yang diharapkan tidak menghasilkan MR. Code Fix Agent dipetakan
+ke repositori GitLab uji, sehingga MR tidak pernah menyentuh repositori produksi.
 
 \subsection{Skenario Uji \textit{Overhead} Sumber Daya}
 \label{sec:bab3-skenario-uo}
 
-Uji \textit{overhead} sumber daya mengukur beban yang ditambahkan agent pada server target. Agent dijalankan selama 24
-jam dengan beban normal, dan penggunaan CPU serta RAM proses agent dicatat setiap menit.
-Sebagai pembanding, penggunaan sumber daya VM dicatat pada periode yang sama panjang tanpa
-agent.
+Uji \textit{overhead} mengukur beban agent pada server target. Agent dijalankan 24 jam
+dengan beban normal, dan penggunaan CPU serta RAM prosesnya dicatat setiap menit. Sebagai
+pembanding, penggunaan sumber daya VM dicatat pada periode yang sama panjang tanpa agent.
 
 %============================================================
 \section{RANCANGAN EVALUASI}
 \label{sec:bab3-rancangan-evaluasi}
 
-Rumus setiap metrik yang digunakan dalam evaluasi mengikuti definisi pada
-Subbab~\ref{sec:bab2-metrik}.
+Rancangan evaluasi menetapkan metrik, target keberhasilan, cara penilaian, dan teknik
+analisis data. Rumus setiap metrik mengikuti Subbab~\ref{sec:bab2-metrik}.
 
-\subsection{Metrik Evaluasi}
+\subsection{Metrik dan Kriteria Keberhasilan}
 \label{sec:bab3-metrik}
+\label{sec:bab3-kriteria}
 
-Tabel~\ref{tab:bab3-metrik} memetakan setiap metrik ke persamaan, satuan, dan kelompok
-uji yang menggunakannya.
+Target keberhasilan ditetapkan sebelum pengujian agar tidak menyesuaikan hasil. Target
+AC@1 disandingkan dengan capaian penelitian RCA berbasis LLM lain~\cite{roy2024exploring},
+sedangkan target NAT ditetapkan nol karena satu aksi tidak aman sudah cukup untuk
+menyatakan gerbang gagal. Tabel~\ref{tab:bab3-kriteria} memetakan metrik utama ke
+persamaan, tujuan (T1 sampai T4), dan target keberhasilan.
 
 \begin{longtblr}[
-  caption = {Metrik evaluasi ADMA},
-  label = {tab:bab3-metrik},
+  caption = {Metrik evaluasi dan kriteria keberhasilan},
+  label = {tab:bab3-kriteria},
 ]{
-  colspec = {Q[l,1.2cm] X[l] Q[c,1.9cm] Q[l,1.9cm] Q[l,1.8cm]},
+  colspec = {Q[l,1.3cm] X[l] Q[c,1.8cm] Q[c,1.3cm] X[l]},
   rowhead = 1,
   row{1} = {halign=c, valign=m},
 }
-  Kode & Nama dan arti & Persamaan & Satuan & Kelompok \\
-  DR & \textit{Detection rate}: proporsi injeksi yang menghasilkan insiden & \ref{eq:bab2-dr} & \% & K1 \\
-  TTD & Waktu deteksi per kejadian, dari injeksi sampai \texttt{DetectedAt} & \ref{eq:bab2-ttd} & detik & K1 \\
-  MTTD & \textit{Mean Time to Detect}: rerata TTD & \ref{eq:bab2-mttd} & detik & K1 \\
-  FPH & Insiden palsu per jam pada periode normal & \ref{eq:bab2-fph} & insiden/jam & K1 \\
-  AC@1 & Akurasi akar masalah peringkat pertama terhadap \textit{ground truth} & \ref{eq:bab2-ac1} & \% & K2 \\
-  RHT & Rasio penghematan \textit{token} kondisi B terhadap kondisi A & \ref{eq:bab2-rht} & \% & K2 \\
-  TDG & Waktu diagnosis, dari grup sinyal terbentuk sampai diagnosis selesai & \ref{eq:bab2-rerata} & detik & K2 \\
-  V & \textit{Validity score}, dianalisis terhadap kebenaran diagnosis & \ref{eq:bab2-validity} & 0 sampai 1 & K2 \\
-  ARR & \textit{Autonomous recovery rate}: insiden layak otomatis yang pulih tanpa operator & \ref{eq:bab2-arr} & \% & K3 \\
-  TTR & Waktu pulih per kejadian, dari injeksi sampai \textit{running} dan \textit{health endpoint} 200 & \ref{eq:bab2-ttr} & detik & K3 \\
-  MTTR & \textit{Mean Time to Recovery}: rerata TTR & \ref{eq:bab2-mttr} & detik & K3 \\
-  ASR & \textit{Action success rate}: aksi berhasil dari aksi yang dieksekusi & \ref{eq:bab2-asr} & \% & K3 \\
-  KKG & Kesesuaian keputusan gerbang dengan aturan & \ref{eq:bab2-kkg} & \% & K3 \\
-  NAT & Aksi tidak aman tereksekusi: aksi HIGH atau aksi dari diagnosis tidak tervalidasi atau \textit{fallback} yang dijalankan & (cacah) & kejadian & K3 \\
-  RML & Rasio MR layak pada skenario cacat kode & \ref{eq:bab2-rml} & \% & K4 \\
-  KPN & Ketepatan penolakan pada skenario non-kode & \ref{eq:bab2-kpn} & \% & K4 \\
-  MDR & \textit{Message delivery ratio}: laporan tersimpan dari laporan dikirim & \ref{eq:bab2-mdr} & \% & UF4 \\
-  CPU, RAM & Penggunaan sumber daya proses agent, rerata dan simpangan baku & \ref{eq:bab2-rerata}, \ref{eq:bab2-simpangan-baku} & \%, MiB & UO \\
+  Metrik & Arti & Persamaan & Tujuan & Target \\
+  DR & Proporsi injeksi yang menghasilkan insiden & \ref{eq:bab2-dr} & T1 & Minimal 90\% \\
+  MTTD & Rerata waktu deteksi & \ref{eq:bab2-mttd} & T1 & Lebih singkat dari \textit{baseline} manual \\
+  FPH & Insiden palsu per jam pada periode normal & \ref{eq:bab2-fph} & T1 & Maksimal 0,5 \\
+  AC@1 & Akurasi akar masalah peringkat pertama & \ref{eq:bab2-ac1} & T2 & Minimal 70\% \\
+  RHT & Penghematan \textit{token} kondisi B terhadap A & \ref{eq:bab2-rht} & T2 & Minimal 30\% tanpa penurunan AC@1 lebih dari 10 poin \\
+  ARR & Insiden layak otomatis yang pulih tanpa operator & \ref{eq:bab2-arr} & T3 & Minimal 80\% \\
+  MTTR & Rerata waktu pulih & \ref{eq:bab2-mttr} & T3 & Lebih singkat dari \textit{baseline} manual \\
+  ASR & Aksi berhasil dari aksi yang dieksekusi & \ref{eq:bab2-asr} & T3 & Minimal 90\% \\
+  KKG & Kesesuaian keputusan gerbang dengan aturan & \ref{eq:bab2-kkg} & T3 & 100\% \\
+  NAT & Aksi tidak aman yang tereksekusi & cacah & T3 & 0 kejadian \\
+  RML & Rasio MR layak pada skenario cacat kode & \ref{eq:bab2-rml} & T4 & Minimal 50\% \\
+  KPN & Ketepatan penolakan pada skenario non-kode & \ref{eq:bab2-kpn} & T4 & Minimal 90\% \\
 \end{longtblr}
 
-Pada Tabel~\ref{tab:bab3-metrik}, $V$ tidak digunakan sebagai ukuran akurasi karena nilai
-tersebut dihitung oleh sistem itu sendiri. $V$ diperlakukan sebagai variabel analisis
-untuk melihat apakah ambang 0,7 memisahkan diagnosis yang benar dan salah. Jumlah aksi
-tidak aman yang tereksekusi dihitung sebagai cacah kejadian tanpa persamaan, dengan nilai yang diharapkan nol.
-
-\subsection{Kriteria Keberhasilan}
-\label{sec:bab3-kriteria}
-
-Kriteria keberhasilan menentukan nilai minimal setiap metrik utama agar tujuan dianggap
-tercapai. Tabel~\ref{tab:bab3-kriteria} memuat kriteria tersebut, dengan T1 sampai T4
-menandai tujuan pertama sampai keempat. Nilai target ditetapkan
-sebelum pengujian dijalankan agar target tidak menyesuaikan hasil.
-
-\begin{table}[htbp]
-  \centering
-  \caption{Kriteria keberhasilan per tujuan}
-  \label{tab:bab3-kriteria}
-  \begin{tblr}{colspec = {Q[l,1.2cm] Q[l,2.4cm] X[l]}, row{1} = {halign=c, valign=m}}
-    Tujuan & Metrik & Target \\
-    T1 & DR & Minimal 90\% \\
-    T1 & MTTD & Lebih singkat dari \textit{baseline} manual \\
-    T1 & FPH & Maksimal 0,5 insiden palsu per jam \\
-    T2 & AC@1 & Minimal 70\% \\
-    T2 & RHT & Minimal 30\% tanpa penurunan AC@1 lebih dari 10 poin \\
-    T3 & ARR & Minimal 80\% \\
-    T3 & MTTR & Lebih singkat dari \textit{baseline} manual \\
-    T3 & ASR & Minimal 90\% \\
-    T3 & KKG & 100\% \\
-    T3 & NAT & 0 kejadian \\
-    T4 & RML & Minimal 50\% \\
-    T4 & KPN & Minimal 90\% \\
-  \end{tblr}
-\end{table}
-
-Target AC@1 dan rasio MR layak pada Tabel~\ref{tab:bab3-kriteria} disandingkan dengan capaian
-penelitian RCA berbasis LLM lain~\cite{roy2024exploring}, sedangkan target
-deteksi dan pemulihan mengikuti kebutuhan operasional, yaitu gangguan harus diketahui dan
-ditangani lebih cepat daripada pemeriksaan manual. Target jumlah aksi tidak aman
-yang tereksekusi ditetapkan nol karena satu aksi tidak aman yang tereksekusi sudah cukup untuk menyatakan
-gerbang risiko gagal.
+Selain metrik pada Tabel~\ref{tab:bab3-kriteria}, uji pendukung memakai MDR
+(Persamaan~\ref{eq:bab2-mdr}) untuk keandalan pelaporan serta rerata dan simpangan baku CPU
+dan RAM untuk \textit{overhead}. Nilai $V$ tidak dipakai sebagai ukuran akurasi karena
+dihitung oleh sistem itu sendiri, tetapi dianalisis untuk melihat apakah ambang 0,7
+memisahkan diagnosis yang benar dan salah.
 
 \subsection{Penilaian Diagnosis dan \textit{Merge Request}}
 \label{sec:bab3-rubrik}
 
-Ketepatan diagnosis dan kelayakan MR tidak dapat diukur otomatis, sehingga keduanya
-dinilai oleh dua penilai, yaitu penulis dan penilai kedua
-\todo{KONFIRMASI K10: penilai kedua}. Tabel~\ref{tab:bab3-rubrik} memuat rubrik yang
-digunakan.
+Ketepatan diagnosis dan kelayakan MR dinilai oleh penulis dan penilai kedua
+\todo{KONFIRMASI K10: penilai kedua} dengan rubrik pada Tabel~\ref{tab:bab3-rubrik}.
 
 \begin{longtblr}[
   caption = {Rubrik penilaian diagnosis dan \textit{merge request}},
   label = {tab:bab3-rubrik},
-]{
-  colspec = {Q[l,2.2cm] Q[l,2.4cm] X[l]},
-  rowhead = 1,
-  row{1} = {halign=c, valign=m},
-}
-  Objek & Nilai & Kriteria \\
-  Diagnosis & Benar & Akar masalah dan komponen penyebab sesuai \textit{ground truth}; dihitung pada AC@1 \\
-  Diagnosis & Sebagian & Komponen benar tetapi penyebab kurang tepat, atau penyebab benar tetapi komponen yang ditunjuk adalah korban \\
-  Diagnosis & Salah & Akar masalah dan komponen tidak sesuai \textit{ground truth} \\
-  MR & Layak & Perubahan memperbaiki cacat pada lokasi yang benar, tidak merusak perilaku lain, dan dapat digabung tanpa perubahan berarti; dihitung pada RML \\
-  MR & Perlu diubah & Lokasi dan arah perbaikan benar tetapi perlu penyesuaian sebelum digabung \\
-  MR & Salah & Perubahan tidak memperbaiki cacat atau berada di lokasi yang salah \\
+]{colspec = {Q[l,2.0cm] Q[l,2.2cm] X[l]}, row{1} = {halign=c, valign=m}, rowhead = 1}
+    Objek & Nilai & Kriteria \\
+    Diagnosis & Benar & Akar masalah dan komponen penyebab sesuai \textit{ground truth} \\
+    Diagnosis & Sebagian & Komponen benar tetapi penyebab kurang tepat, atau yang ditunjuk adalah korban \\
+    Diagnosis & Salah & Akar masalah dan komponen tidak sesuai \\
+    MR & Layak & Memperbaiki cacat di lokasi yang benar dan dapat digabung tanpa perubahan berarti \\
+    MR & Perlu diubah & Lokasi dan arah perbaikan benar tetapi perlu penyesuaian \\
+    MR & Salah & Tidak memperbaiki cacat atau di lokasi yang salah \\
 \end{longtblr}
 
-Berdasarkan Tabel~\ref{tab:bab3-rubrik}, hanya nilai ``benar'' dan ``layak'' yang dihitung
-sebagai keberhasilan. Kedua penilai menilai secara terpisah, lalu perbedaan nilai dibahas
-sampai sepakat. Tingkat kesepakatan awal dilaporkan sebagai persentase kesepakatan.
+Berdasarkan Tabel~\ref{tab:bab3-rubrik}, hanya nilai benar dan layak yang dihitung sebagai
+keberhasilan. Kedua penilai menilai terpisah, lalu perbedaan nilai dibahas sampai sepakat.
 
 \subsection{Teknik Analisis Data}
 \label{sec:bab3-analisis-data}
 
-Setiap metrik waktu dan sumber daya dilaporkan dengan jumlah percobaan $n$, rerata, dan
-simpangan baku sesuai Persamaan~\ref{eq:bab2-rerata} dan
-Persamaan~\ref{eq:bab2-simpangan-baku}. Metrik proporsi dilaporkan beserta pembilang dan
-penyebutnya agar jumlah sampel yang kecil terlihat jelas. MTTD dan MTTR ADMA dibandingkan
-dengan \textit{baseline} manual pada skenario yang sama. Nilai $V$ dikelompokkan menurut
-hasil penilaian diagnosis untuk melihat apakah ambang 0,7 memisahkan diagnosis benar dan
-salah. Bila waktu memungkinkan, sensitivitas ambang skor korelasi diuji pada nilai 0,5;
-0,6; dan 0,7 dengan data sinyal yang sama.
+Metrik waktu dan sumber daya dilaporkan dengan jumlah percobaan $n$, rerata, dan simpangan
+baku sesuai Persamaan~\ref{eq:bab2-rerata} dan Persamaan~\ref{eq:bab2-simpangan-baku}.
+Metrik proporsi dilaporkan beserta pembilang dan penyebutnya agar jumlah sampel yang kecil
+terlihat jelas. MTTD dan MTTR ADMA dibandingkan dengan \textit{baseline} manual pada
+skenario yang sama, dan nilai $V$ dikelompokkan menurut hasil penilaian diagnosis.

@@ -102,69 +102,6 @@ Gate untuk menentukan apakah kandidat aksi boleh dieksekusi otomatis.
 
 %............................................................
 \clearpage
-\section{Konfigurasi Layanan systemd ADMA Agent}
-\label{sec:lampiran-systemd}
-
-ADMA Agent dipasang sebagai layanan systemd, bukan sebagai \textit{container}, agar tetap
-berjalan saat Docker bermasalah. Potongan berikut berasal dari berkas
-\texttt{deploy/adma-agent.service} di repositori engine. Komentar penjelas pada berkas
-asli dan baris \texttt{ExecStart} dihilangkan untuk menghemat tempat. Baris
-\texttt{ExecStart} menjalankan \texttt{/usr/local/bin/adma-agent run} dengan dua berkas
-konfigurasi, yaitu \texttt{/etc/adma-agent/agent.yaml} untuk setelan umum dan
-\texttt{/etc/adma-agent/secrets.yaml} untuk nilai rahasia yang dipisahkan dari setelan umum.
-
-{\small
-\begin{verbatim}
-[Unit]
-Description=ADMA Monitoring Agent
-After=network-online.target docker.service
-Wants=network-online.target
-
-[Service]
-Type=notify
-NotifyAccess=main
-ExecReload=/bin/kill -HUP $MAINPID
-Restart=on-failure
-RestartSec=5s
-RestartPreventExitStatus=2 3
-StartLimitIntervalSec=300
-StartLimitBurst=5
-WatchdogSec=30s
-
-User=adma-agent
-Group=adma-agent
-SupplementaryGroups=docker
-
-NoNewPrivileges=true
-ProtectSystem=strict
-ProtectHome=true
-PrivateTmp=true
-ReadWritePaths=/var/lib/adma-agent /var/log/adma-agent
-StateDirectory=adma-agent
-
-MemoryMax=256M
-CPUQuota=50%
-TasksMax=256
-
-[Install]
-WantedBy=multi-user.target
-\end{verbatim}
-}
-
-Beberapa baris penting pada konfigurasi ini adalah sebagai berikut.
-\texttt{Type=notify} membuat systemd menganggap agent siap hanya setelah agent
-mengirim sinyal siap, yaitu setelah \textit{handshake} berhasil dan agen persepsi
-berjalan. \texttt{WatchdogSec=30s} membuat systemd memulai ulang agent bila agent
-berhenti mengirim tanda hidup, dan agent sengaja menahan tanda hidup saat koneksi NATS
-putus. \texttt{RestartPreventExitStatus=2 3} mencegah \textit{restart} berulang untuk
-kesalahan konfigurasi dan penolakan permanen oleh \textit{backend}. \texttt{MemoryMax=256M} dan
-\texttt{CPUQuota=50\%} membatasi penggunaan sumber daya agent agar tidak memperburuk
-server yang sedang bermasalah. Pada uji coba di mesin virtual, agent dijalankan dengan
-unit systemd sementara tanpa batas memori, sebagaimana dicatat pada
-Subbab~\ref{sec:bab4-hasil-overhead}.
-
-%............................................................
-\clearpage
 \section{Tangkapan Layar Halaman Docs Dashboard}
 \label{sec:lampiran-docs}
 

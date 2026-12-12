@@ -343,3 +343,8 @@
   \fi
 }
 \makeatother
+
+% Lebar gambar per dokumen: \FigW{lebar Buku PA}{lebar Progres}, dikali \textwidth.
+% Buku (spasi 1.5) dan Progres (spasi 1.15) punya aliran halaman berbeda,
+% sehingga ukuran gambar diatur terpisah agar halaman tetap penuh (FB-10).
+\newcommand{\FigW}[2]{\ifdefined\IsProgres#2\else#1\fi}

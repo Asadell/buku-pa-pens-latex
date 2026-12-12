@@ -47,61 +47,43 @@ FoodLAB dikembangkan secara estafet oleh beberapa generasi mahasiswa, padahal pe
 pengembang membuat pengetahuan tentang sistem ikut hilang dan menurunkan kualitas
 perangkat lunak~\cite{rashid2019systematic}. \textit{Technical debt}
 pada FoodLAB pun ikut berpindah tangan dari satu tim ke tim berikutnya~\cite{yulanda2025refactoring}.
-Upaya \textit{refactoring} lapisan layanan pada \textit{backend} Laravel FoodLAB juga
-menunjukkan bahwa \textit{coupling} dan kompleksitas dapat sekadar berpindah ke kelas hasil
-ekstraksi alih-alih berkurang~\cite{saadah2026detecting}.
-Generasi pertama FoodLAB (v1) dibangun dengan Laravel dan MySQL.
-Generasi kedua (FoodLAB v2) ditulis ulang dengan ASP.NET Core 9 dalam bentuk
-\textit{modular monolith}, didukung PostgreSQL 18, Redis, dan MinIO yang masing-masing
-berjalan sebagai \textit{container} Docker. FoodLAB v2 mulai
-dijalankan di lingkungan \textit{staging} sejak 8 September 2026, sementara FoodLAB v1
-masih berjalan dan melayani pengguna. Penulis tergabung dalam
-tim FoodLAB sebagai DevOps sekaligus pengembang \textit{backend} yang mengelola server
-FoodLAB, sehingga masalah yang diangkat pada proyek akhir ini berasal dari kebutuhan
-operasional yang dihadapi langsung.
+Upaya merapikan kode \textit{backend} Laravel FoodLAB juga belum menghilangkan
+kerumitannya, karena kerumitan itu hanya berpindah ke bagian kode yang baru
+dibuat~\cite{saadah2026detecting}.
+FoodLAB v2 ditulis ulang dengan ASP.NET Core 9 dan berjalan sebagai beberapa
+\textit{container} Docker, sementara FoodLAB v1 berbasis Laravel masih melayani pengguna.
+Penulis mengelola server FoodLAB sebagai DevOps, sehingga masalah pada proyek akhir ini
+berasal dari kebutuhan operasional yang dihadapi langsung.
 
 % Temuan operasional FoodLAB adalah pengalaman langsung penulis, sengaja tanpa sitasi.
-Masalah-masalah tersebut benar-benar terjadi pada FoodLAB.
 % TODO-SMTP: pastikan versi FoodLAB yang terdampak.
 Layanan \textit{email} SMTP FoodLAB beberapa kali berhenti karena akun \textit{email} pada penyedia
 \textit{hosting} ditangguhkan. Gangguan terakhir baru diketahui
-pada 17 November 2026, bertepatan dengan kegiatan Pameran Inovasi dan Teknologi Vokasi (PENSASI),
-setelah peserta melaporkan tidak dapat melakukan registrasi akun.
-Pemulihannya tidak dapat dilakukan secara otomatis karena akun \textit{email} harus diaktifkan
-kembali secara manual melalui panel penyedia \textit{hosting}, sehingga layanan baru
-pulih pada hari yang sama setelah laporan tersebut masuk. Pada FoodLAB v2, gangguan
-serupa terjadi pada 27 November 2026, ketika \textit{image} \textit{backend} baru yang membawa susunan migrasi basis data hasil penyusunan ulang terpasang otomatis di
-server \textit{staging}, padahal basis data di server tersebut masih menggunakan skema
-lama. Akibatnya, \textit{container} API gagal dijalankan dan
-terus mengulang proses \textit{restart} sampai gangguan tersebut diketahui dan
-diperbaiki secara manual pada hari yang sama. Pola kegagalan
-yang sama terulang pada 7 Desember 2026. Kejadian ini sejalan
+pada 17 November 2026 saat kegiatan PENSASI, setelah peserta melaporkan tidak dapat
+melakukan registrasi akun, dan akun tersebut harus diaktifkan kembali secara manual. Pada FoodLAB v2, gangguan
+serupa terjadi pada 27 November 2026, ketika versi \textit{backend} baru dengan struktur tabel basis data yang sudah diubah terpasang
+otomatis di server \textit{staging}, padahal basis data di server tersebut masih memakai
+struktur lama. Akibatnya, \textit{container} API terus mengulang proses \textit{restart} sampai
+diperbaiki secara manual, dan pola yang sama terulang pada 7 Desember 2026. Kejadian ini sejalan
 dengan temuan bahwa pembaruan perangkat lunak pada sistem yang sedang berjalan rawan gagal
 dan dapat meninggalkan sistem dalam kondisi tidak layak~\cite{sun2018r2c}. Selain itu,
 pemeriksaan kesehatan
 (\textit{health check}) \textit{container} API FoodLAB v2 hanya memeriksa apakah
-\textit{port} layanan terbuka. Pemeriksaan kesehatan semacam ini
-memang standar pada infrastruktur \textit{cloud}, tetapi umumnya tidak mendeteksi
-kesalahan perangkat lunak dan konfigurasi~\cite{sun2018r2c}. Akibatnya, \textit{worker}
-latar belakang yang berhenti di dalam proses API tidak tercermin pada status
-\textit{container}, yang tetap tercatat sehat selama \textit{port} tersebut masih
-terbuka.
+\textit{port} layanan terbuka. Akibatnya, \textit{worker} latar belakang yang berhenti di dalam proses API tidak
+mengubah status \textit{container} yang tetap tercatat sehat.
 Log dan peringatan yang tersedia juga belum memberikan diagnosis, sehingga penelusuran
 akar masalah dan pemulihan tetap dikerjakan manual~\cite{usman2022survey}.
 
 Beberapa pendekatan sudah tersedia untuk mengurangi kerja manual tersebut, tetapi
 masing-masing memiliki keterbatasan~\cite{notaro2021survey}. Mekanisme
 pemulihan berbasis \textit{runbook} dan skrip otomasi hanya menangani pola kegagalan yang
-sudah diantisipasi sebelumnya~\cite{liang2023self}. Mekanisme pemulihan bawaan
-orkestrator \textit{container} juga terbatas pada tindakan generik seperti menjalankan
-ulang \textit{container} yang gagal~\cite{vayghan2021kubernetes}. Pendekatan
+sudah diantisipasi sebelumnya~\cite{liang2023self}. Pendekatan
 \textit{Artificial Intelligence for IT Operations} (AIOps) berbasis \textit{machine learning}
 membutuhkan data historis dan label insiden yang memadai, serta menghadapi tantangan
 adopsi di lingkungan industri~\cite{diazdearcaya2024joint}.
 \textit{Large Language Model} (LLM) membuka peluang baru untuk \textit{Root Cause
 Analysis} (RCA) karena mampu membaca log, metrik, dan konteks insiden dalam bahasa
-alami~\cite{zhang2025aiops}. Agen berbasis LLM bahkan dapat memanggil alat eksternal
-untuk mengumpulkan bukti secara bertahap~\cite{qin2025tool}. Namun,
+alami~\cite{zhang2025aiops}. Namun,
 evaluasi RCA berbasis LLM yang dilaporkan umumnya menggunakan insiden dari layanan
 \textit{cloud} berskala besar, bukan dari sistem kecil yang dijalankan dengan Docker pada
 satu \textit{host}~\cite{zhang2025aiops}. Selain
@@ -109,9 +91,7 @@ itu, memasukkan seluruh log dan metrik ke dalam satu \textit{prompt} memperpanja
 konteks yang harus diproses, padahal kemampuan LLM memanfaatkan informasi yang relevan
 menurun pada konteks yang panjang~\cite{liu2024lost}. LLM juga dapat menghasilkan
 halusinasi, yaitu keluaran yang tampak meyakinkan tetapi tidak didukung
-data~\cite{ji2023survey}. LLM juga dapat dimanipulasi melalui instruksi
-yang disisipkan pada data yang dibacanya, misalnya isi log~\cite{das2025security}.
-Oleh karena itu, aksi pemulihan yang diserahkan sepenuhnya kepada keputusan LLM tanpa
+data~\cite{ji2023survey}. Oleh karena itu, aksi pemulihan yang diserahkan sepenuhnya kepada keputusan LLM tanpa
 pengaman dan tanpa keterlibatan manusia berisiko menimbulkan kerusakan baru pada sistem
 yang sedang dipulihkan~\cite{yao2024survey}.
 
@@ -141,23 +121,14 @@ FoodLAB v2~\cite{simonsson2021observability}.
 \section{PERMASALAHAN}
 \label{sec:bab1-permasalahan}
 
-Uraian pada latar belakang menunjukkan empat masalah yang saling
-berkaitan pada pengoperasian \textit{backend} FoodLAB. Pertama, gangguan baru diketahui
-ketika operator memeriksa sistem atau pengguna melapor, dan sebagian gangguan, seperti
-\textit{worker} yang berhenti di dalam \textit{container} yang tetap berjalan, tidak
-terlihat dari status \textit{container}. Kedua, penelusuran akar masalah dilakukan dengan
-membuka log, metrik, dan kondisi basis data satu per satu, padahal gejala kegagalan
-sering muncul di komponen yang bukan sumbernya~\cite{zhou2021fault}. Bila tugas ini
-diserahkan kepada LLM tanpa penyaringan awal, seluruh data dan alat investigasi akan
-dikirim ke model, sehingga konsumsi \textit{token} membengkak dan diagnosis yang
-dihasilkan belum tentu didukung bukti~\cite{zhang2025aiops}.
-
-Ketiga, pemulihan gangguan sederhana seperti \textit{container} yang berhenti masih
-menunggu operator, sedangkan otomasi pemulihan tanpa pengaman dapat mengeksekusi aksi
-yang keliru atau berbahaya. Keempat, gangguan yang berakar pada cacat kode sumber hanya
-dapat diperbaiki oleh pengembang yang memahami bagian kode tersebut, padahal pengetahuan
-itu ikut berpindah ketika tim FoodLAB berganti. Berdasarkan keempat masalah tersebut,
-rumusan masalah pada proyek akhir ini adalah sebagai berikut:
+Uraian pada latar belakang menunjukkan empat masalah pada pengoperasian \textit{backend}
+FoodLAB. Pertama, gangguan baru diketahui ketika operator memeriksa sistem atau pengguna
+melapor. Kedua, penelusuran akar masalah dilakukan manual, padahal gejala sering muncul
+di komponen yang bukan sumbernya~\cite{zhou2021fault}. Ketiga, pemulihan sederhana
+masih menunggu operator, sedangkan otomasi tanpa pengaman dapat mengeksekusi aksi yang
+berbahaya. Keempat, cacat kode hanya dapat diperbaiki oleh pengembang yang memahami kode
+tersebut, padahal pengetahuan itu ikut berpindah ketika tim berganti. Rumusan masalah
+proyek akhir ini adalah sebagai berikut:
 
 \begin{enumerate}[label=\arabic*., leftmargin=*]
   \item Bagaimana mendeteksi gangguan pada layanan \textit{backend} FoodLAB berbasis
