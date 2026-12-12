@@ -13,6 +13,11 @@ mengikuti kode sumber ADMA yang dievaluasi.
 \section{DESKRIPSI SOLUSI}
 \label{sec:bab3-deskripsi-solusi}
 
+Solusi yang ditawarkan proyek akhir ini adalah ADMA, agen pemantauan yang membantu operator
+mendeteksi, mendiagnosis, dan memulihkan gangguan pada \textit{backend} FoodLAB. Pembahasan
+dimulai dari gambaran cara kerja ADMA, lalu FoodLAB sebagai tempat penerapan dan lingkungan
+uji, kemudian kontribusi utama dan komponen pendukungnya.
+
 \subsection{Gambaran Solusi ADMA}
 \label{sec:bab3-gambaran-solusi}
 
@@ -45,13 +50,7 @@ Redis, MinIO, dan \textit{web} admin yang seluruhnya berjalan sebagai \textit{co
 Docker. Evaluasi tidak dilakukan di server produksi karena injeksi gangguan dapat
 mengganggu pengguna. Sebagai gantinya, lingkungan \textit{staging} FoodLAB v2 dipasang pada
 mesin virtual (VM) dengan data \textit{dummy} dan konfigurasi \textit{container} yang sama
-dengan produksi \todo{KONFIRMASI K3: evaluasi utama pada \textit{staging} FoodLAB v2 di VM}.
-
-% TODO-FOODLAB: hapus paragraf ini setelah data uji FoodLAB v2 tersedia.
-Selama \textit{staging} FoodLAB v2 belum siap, pengujian sementara dilakukan pada Relay
-Platform, yaitu sistem uji berisi layanan .NET, PostgreSQL, dan RabbitMQ yang berjalan
-sebagai \textit{container} di VM. Karakteristiknya mereplikasi FoodLAB v2, dan padanan
-setiap skenario injeksinya dicantumkan pada Tabel~\ref{tab:bab3-skenario-injeksi}.
+dengan produksi.
 
 \subsection{Kontribusi Utama dan Komponen Pendukung}
 \label{sec:bab3-kontribusi}
@@ -70,9 +69,10 @@ tetap diuji secara fungsional.
 \section{PERANCANGAN SISTEM}
 \label{sec:bab3-perancangan}
 
-Perancangan diuraikan dari arsitektur menyeluruh, lalu mengikuti perjalanan sebuah
-gangguan dari deteksi, korelasi, diagnosis, gerbang risiko, eksekusi, sampai perbaikan
-kode.
+Perancangan ADMA diuraikan dari arsitektur menyeluruh dan cara agent dipasang di server
+target. Setelah itu, pembahasan mengikuti perjalanan sebuah gangguan, mulai dari deteksi
+oleh agen persepsi, korelasi sinyal, diagnosis oleh \textit{pipeline} RCA, gerbang risiko,
+eksekusi aksi, sampai perbaikan kode, lalu ditutup dengan komponen pendukung.
 
 \subsection{Arsitektur \textit{High-Level}}
 \label{sec:bab3-arsitektur}
@@ -81,14 +81,17 @@ ADMA terdiri atas ADMA Agent yang dipasang di server target dan ADMA Core sebaga
 kendali. ADMA Agent ditulis dengan Go dan berjalan sebagai layanan systemd. Agent memuat
 agen persepsi, komponen penalaran, Safety Gate, Docker Executor, Code Fix Agent, dan klien
 NATS. ADMA Core terdiri atas ADMA Core Web (React), ADMA Core API (ASP.NET Core 9), NATS,
-PostgreSQL, dan Redis. Gambar~\ref{fig:bab3-arsitektur} menunjukkan hubungan keduanya
+PostgreSQL, dan Redis. Satu ADMA Core dapat melayani beberapa agent pada server target yang
+berbeda. Di dalam ADMA Core, NATS menjadi jalur pesan dengan agent, PostgreSQL menyimpan
+insiden, diagnosis, dan riwayat aksi, sedangkan Redis mencatat \textit{nonce} autentikasi
+agent. Gambar~\ref{fig:bab3-arsitektur} menunjukkan hubungan keduanya
 beserta layanan eksternal yang digunakan.
 
 \nopagebreak
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\FigW{0.9}{0.66}\textwidth]{assets/bab3/arsitektur-high-level.png}
+  \includegraphics[width=\FigW{0.9}{0.56}\textwidth]{assets/bab3/arsitektur-high-level.png}
   \caption{Arsitektur \textit{high-level} ADMA}
   \label{fig:bab3-arsitektur}
 \end{figure}
@@ -102,7 +105,7 @@ API hanya mengelola konfigurasi, menyimpan laporan, dan meneruskan keputusan ope
 \label{sec:bab3-deployment}
 \label{sec:bab3-identitas}
 
-% TODO-FOODLAB: sesuaikan nama container bila stack staging FoodLAB v2 berubah; versi Relay memakai relay-* sebagai pengganti foodlabv2_*.
+% TODO-FOODLAB: sesuaikan nama container bila stack staging FoodLAB v2 berubah.
 Agent dipasang sebagai unit systemd dengan \textit{watchdog}, batas memori 256 MB, dan
 \textit{restart} otomatis bila gagal. Setiap kali terhubung, agent membuktikan identitasnya
 dengan tanda tangan Ed25519 atas \textit{nonce} dan \textit{timestamp}, bukan sekadar
@@ -220,7 +223,7 @@ keluarannya. Gambar~\ref{fig:bab3-pipeline-rca} menunjukkan alur lengkapnya.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\FigW{0.85}{1}\textwidth]{assets/bab3/pipeline-rca.png}
+  \includegraphics[width=\FigW{0.72}{1}\textwidth]{assets/bab3/pipeline-rca.png}
   \caption{Alur \textit{pipeline} RCA berbasis bukti}
   \label{fig:bab3-pipeline-rca}
 \end{figure}
@@ -348,7 +351,7 @@ ADMA Core API membalas hanya setelah laporan tersimpan, dan laporan yang tidak t
 disimpan di berkas antrean lalu dikirim ulang berurutan. \textit{Backend} membuang kiriman
 ganda berdasarkan ID pesan, dan waktu deteksi diambil dari \textit{timestamp} agent agar
 pengukuran waktu tidak bergeser ketika laporan tertunda. ADMA Core API sebagai
-\textit{control plane} dipisah per lapisan~\cite{martin2017clean}, menyimpan data di
+\textit{control plane} dipisah per lapisan, menyimpan data di
 PostgreSQL, dan mengenkripsi kredensial dengan AES-256.
 
 Operator menggunakan ADMA Core Web yang dibangun dengan React. Halaman utamanya adalah
@@ -374,8 +377,7 @@ pendukung melengkapinya, yaitu uji fungsional dan ketahanan (UF) serta uji
 \subsection{Lingkungan Uji dan Prosedur Umum}
 \label{sec:bab3-lingkungan-uji}
 
-% TODO-FOODLAB: ganti rincian lingkungan dengan VM staging FoodLAB v2 setelah tersedia.
-Pengujian dilakukan pada VM yang dapat dikembalikan ke \textit{snapshot} dengan data
+Pengujian dilakukan pada VM \textit{staging} FoodLAB v2 yang dapat dikembalikan ke \textit{snapshot} dengan data
 \textit{dummy}, sedangkan ADMA Core berjalan di mesin terpisah. Setiap percobaan dimulai
 dari kondisi seluruh \textit{container} \textit{running} tanpa insiden terbuka.
 Gambar~\ref{fig:bab3-alur-uji} menunjukkan urutan prosedur satu percobaan.
@@ -402,10 +404,9 @@ dengan target 5 kali untuk uji deteksi dan pemulihan.
 Gangguan dibangkitkan dengan injeksi terkontrol yang penyebabnya diketahui, sehingga
 setiap diagnosis dapat dibandingkan dengan \textit{ground truth}.
 Tabel~\ref{tab:bab3-skenario-injeksi} memuat dua belas skenario yang digunakan seluruh
-kelompok uji. Perintah injeksi setiap skenario pada FoodLAB v2 dan padanannya pada Relay
-Platform dicantumkan pada Lampiran~\ref{sec:lampiran-injeksi}.
+kelompok uji. Perintah injeksi setiap skenario pada FoodLAB v2
+dicantumkan pada Lampiran~\ref{sec:lampiran-injeksi}.
 
-% TODO-FOODLAB: kolom Padanan Relay dihapus setelah data FoodLAB tersedia (KONFIRMASI K9).
 \begin{longtblr}[
   caption = {Katalog skenario injeksi gangguan},
   label = {tab:bab3-skenario-injeksi},
@@ -502,8 +503,10 @@ pembanding, penggunaan sumber daya VM dicatat pada periode yang sama panjang tan
 \section{RANCANGAN EVALUASI}
 \label{sec:bab3-rancangan-evaluasi}
 
-Rancangan evaluasi menetapkan metrik, target keberhasilan, cara penilaian, dan teknik
-analisis data. Rumus setiap metrik mengikuti Subbab~\ref{sec:bab2-metrik}.
+Rancangan evaluasi menetapkan cara menilai apakah ADMA menjawab keempat rumusan masalah.
+Bagian ini memuat metrik dan target keberhasilan untuk setiap skenario uji, cara menilai
+kualitas diagnosis dan \textit{merge request} yang tidak dapat diukur otomatis, serta
+teknik analisis data. Rumus setiap metrik mengikuti Subbab~\ref{sec:bab2-metrik}.
 
 \subsection{Metrik dan Kriteria Keberhasilan}
 \label{sec:bab3-metrik}

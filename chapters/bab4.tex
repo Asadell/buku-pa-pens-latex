@@ -3,7 +3,7 @@
 % Penulis (d). Acuan: plan/07-rencana-induk.md bagian 3 (BAB 4).
 % Penanda: \todo{DATA: ...} untuk angka yang belum diukur,
 % \todo{ANALISIS: ...} untuk kalimat analisis yang menunggu data,
-% % TODO-FOODLAB di baris sebelum isi yang berasal dari Relay,
+% % TODO-FOODLAB di baris sebelum isi yang menunggu uji di staging FoodLAB v2,
 % % TODO-SS di baris sebelum gambar yang filenya belum ada.
 % Versi padat (target sekitar 18 halaman buku).
 %============================================================
@@ -31,7 +31,7 @@ hasil setiap kelompok uji dan analisisnya terhadap tujuan proyek akhir.
 \label{sec:bab4-parameter}
 
 Parameter eksperimen terdiri atas variabel bebas, yaitu kondisi yang sengaja diubah
-penguji, dan variabel terkontrol, yaitu kondisi yang dijaga tetap selama satu iterasi.
+penguji, dan variabel terkontrol, yaitu kondisi yang dijaga tetap selama pengujian.
 Variabel terikat adalah metrik evaluasi pada Tabel~\ref{tab:bab3-kriteria}, yang dihitung
 dengan persamaan di Bab~\ref{chap:bab2}. Tabel~\ref{tab:bab4-parameter} merinci kedua
 jenis variabel tersebut.
@@ -51,7 +51,7 @@ jenis variabel tersebut.
     Pre-Filter & Kondisi A tanpa Pre-Filter, kondisi B dengan Pre-Filter & K2 \\
     Label kebijakan aksi & Tanpa label, \texttt{adma.action.restart=approval}, atau \texttt{=forbidden} & K3 \\
   \SetCell[c=3]{l}\textbf{Variabel terkontrol} & & \\
-    Versi kode & Iterasi 1: engine \texttt{472800e}, API \texttt{06b601c}, \textit{web} \texttt{3228419} ditambah perubahan yang belum di-\textit{commit}; iterasi 2: \todo{DATA: hash commit} & Semua \\
+    Versi kode & Engine, API, dan \textit{web} pada \todo{DATA: hash commit} & Semua \\
     Model LLM & DeepSeek V4.1 Flash (\texttt{deepseek-v4.1-flash-1017}) melalui API DeepSeek & K2 sampai K4 \\
     Ambang & Skor korelasi 0,6 (Persamaan~\ref{eq:bab2-skor-korelasi}), \textit{validity score} 0,7 (Persamaan~\ref{eq:bab2-validity}) & K1 sampai K3 \\
     Interval dan batas waktu & Penemuan \textit{container} 30 detik, masa berlaku persetujuan MEDIUM 30 menit & UF5, K1, K3 \\
@@ -59,7 +59,7 @@ jenis variabel tersebut.
 \end{longtblr}
 
 Berdasarkan Tabel~\ref{tab:bab4-parameter}, nilai ambang dan interval mengikuti
-rancangan di Bab~\ref{chap:bab3} dan tidak diubah selama satu iterasi. Jumlah aksi tidak
+rancangan di Bab~\ref{chap:bab3} dan tidak diubah selama pengujian. Jumlah aksi tidak
 aman yang tereksekusi (NAT) dihitung sebagai cacah kejadian, sedangkan setiap hasil
 kuantitatif lain dilaporkan bersama jumlah pengulangan $n$, rerata, dan simpangan baku.
 
@@ -82,61 +82,56 @@ Tabel~\ref{tab:bab3-skenario-injeksi}. Setiap injeksi memiliki penyebab yang dik
 (\textit{ground truth}), sehingga deteksi dan diagnosis dapat dinilai objektif, dan mesin
 virtual dikembalikan ke \textit{snapshot} sehat sebelum setiap putaran.
 
-% TODO-FOODLAB: ganti dengan daftar container foodlabv2_* (api, postgres, redis, minio, admin).
-Lingkungan uji iterasi 1 adalah Relay Platform, sistem pelacakan pengiriman berbasis
-\textit{event} yang mereplikasi karakteristik \textit{backend} FoodLAB v2, yaitu layanan
-.NET dalam Docker Compose dengan PostgreSQL dan Redis. Agent memantau 14
-\textit{container}: sembilan layanan aplikasi (delapan layanan .NET 9 dan antarmuka React),
-\texttt{relay-postgres} (PostgreSQL 16.4) berkategori \texttt{database}, serta RabbitMQ,
-Redis, InfluxDB, dan MinIO berkategori \texttt{infrastructure}. \textit{Container}
-\texttt{relay-simulator}, yaitu pembangkit lalu lintas kurir palsu, tidak dipantau karena
-bukan bagian dari sistem yang dioperasikan.
+Lingkungan uji adalah \textit{backend} FoodLAB v2 pada server \textit{staging} dengan data
+\textit{dummy}. Agent memantau lima \textit{container}, yaitu \texttt{foodlabv2\_api} dan
+\texttt{foodlabv2\_admin} sebagai layanan aplikasi, \texttt{foodlabv2\_postgres}
+(PostgreSQL 18) berkategori \texttt{database}, serta \texttt{foodlabv2\_redis} dan
+\texttt{foodlabv2\_minio} berkategori \texttt{infrastructure}.
+\todo{DATA: konfirmasi daftar container dan versi pada staging}
 
 %============================================================
 \section{TEMPAT UJI COBA}
 \label{sec:bab4-tempat}
 
-% TODO-FOODLAB: tambahkan VM staging FoodLAB v2 bila berbeda dari relay-server.
-Uji coba dilaksanakan pada laptop penulis dan mesin virtual \texttt{relay-server} (KVM,
-libvirt) di laptop yang sama, sesuai topologi pada Gambar~\ref{fig:bab3-deployment}.
-Laptop menjalankan ADMA Core, yaitu ADMA Core API, ADMA Core Web, NATS, Redis, dan
-PostgreSQL milik ADMA. Mesin virtual berperan sebagai server target yang menjalankan
-aplikasi uji dan ADMA Agent sebagai layanan systemd. Agent hanya membuka koneksi keluar
-ke NATS melalui jaringan \texttt{virbr0}, sehingga \textit{container} di laptop tidak ikut
-terpantau dan tidak dapat tersentuh Docker Executor.
+Uji coba dilaksanakan pada laptop penulis dan mesin virtual \textit{staging} FoodLAB v2,
+sesuai topologi pada Gambar~\ref{fig:bab3-deployment}. Laptop menjalankan ADMA Core, yaitu
+ADMA Core API, ADMA Core Web, NATS, Redis, dan PostgreSQL milik ADMA. Mesin virtual
+berperan sebagai server target yang menjalankan \textit{container} FoodLAB v2 dan ADMA
+Agent sebagai layanan systemd. Agent hanya membuka koneksi keluar ke NATS, sehingga
+\textit{container} di laptop tidak ikut terpantau dan tidak dapat tersentuh Docker
+Executor. \todo{DATA: lokasi VM staging dan jaringan yang menghubungkannya ke laptop}
 
 %============================================================
 \section{WAKTU UJI COBA}
 \label{sec:bab4-waktu}
 
-Uji coba dilaksanakan dalam beberapa iterasi seperti pada Tabel~\ref{tab:bab4-jadwal}.
+Uji coba dilaksanakan dalam tiga tahap seperti pada Tabel~\ref{tab:bab4-jadwal}.
 
 \begin{longtblr}[
-  caption = {Jadwal iterasi uji coba},
+  caption = {Jadwal tahap uji coba},
   label = {tab:bab4-jadwal},
 ]{
-  colspec = {Q[l,2cm] Q[l,3cm] X[l] Q[l,2.2cm]},
+  colspec = {Q[l,2.6cm] Q[l,2.6cm] X[l] Q[l,2.2cm]},
   row{1} = {halign=c, valign=m},
   rowhead = 1,
 }
-  Iterasi & Tanggal & Kegiatan & Kelompok uji \\
-  Persiapan & 6 Desember 2026 & Penyiapan mesin virtual, pemasangan Relay dan agent & - \\
-  Iterasi 1 & 8 sampai 9 Desember 2026 & Uji ujung ke ujung dengan LLM palsu, uji ketahanan dan keandalan pelaporan, perbaikan temuan U1 sampai U31 & UF1 sampai UF5 \\
-  Iterasi 2 & 9 sampai 10 Desember 2026 & Uji deteksi, diagnosis, pemulihan, perbaikan kode, dan \textit{overhead} dengan LLM sungguhan & K1 sampai K4, UO \\
+  Tahap & Tanggal & Kegiatan & Kelompok uji \\
+  Persiapan & \todo{DATA} & Penyiapan VM \textit{staging} FoodLAB v2 dengan data \textit{dummy} dan pemasangan agent & - \\
+  Uji fungsional & \todo{DATA} & Uji ujung ke ujung dengan LLM palsu, uji ketahanan, dan uji keandalan pelaporan & UF1 sampai UF5 \\
+  Uji kinerja & \todo{DATA} & Uji deteksi, diagnosis, pemulihan, perbaikan kode, dan \textit{overhead} dengan DeepSeek & K1 sampai K4, UO \\
 \end{longtblr}
 
-Tabel~\ref{tab:bab4-jadwal} menunjukkan bahwa iterasi 1 berfokus pada kebenaran alur dan
-ketahanan. LLM pada iterasi ini diganti LLM palsu yang jawabannya dapat diatur, sehingga
-setiap jalur kegagalan dapat dipicu dengan sengaja. Metrik kinerja diukur pada iterasi 2
-dengan LLM sungguhan.
+Tabel~\ref{tab:bab4-jadwal} menunjukkan bahwa uji fungsional berfokus pada kebenaran alur
+dan ketahanan. LLM pada tahap ini diganti LLM palsu yang jawabannya dapat diatur, sehingga
+setiap jalur kegagalan dapat dipicu dengan sengaja. Metrik kinerja diukur pada tahap
+berikutnya dengan LLM sungguhan.
 
 %============================================================
 \section{SPESIFIKASI PERALATAN UJI COBA}
 \label{sec:bab4-spesifikasi}
 
 Tabel~\ref{tab:bab4-spesifikasi} merangkum perangkat keras dan perangkat lunak utama.
-Spesifikasi perangkat keras diambil dengan \texttt{lscpu}, \texttt{free}, dan \texttt{df}
-pada 9 Desember 2026.
+Spesifikasi perangkat keras diambil dengan \texttt{lscpu}, \texttt{free}, dan \texttt{df}.
 
 \begin{longtblr}[
   caption = {Spesifikasi peralatan uji coba},
@@ -146,66 +141,63 @@ pada 9 Desember 2026.
   row{1} = {halign=c, valign=m},
   rowhead = 1,
 }
-  Komponen & Laptop (ADMA Core) & VM \texttt{relay-server} (server target) \\
-  Perangkat & Lenovo LOQ 15IRH8 & KVM (QEMU 10.1.5, libvirt 11.6.0) \\
-  Prosesor & Intel Core i5-12450H, 8 inti, 12 \textit{thread} & 4 vCPU \\
-  Memori dan disk & 23 GiB, SSD NVMe 475 GB & 4 GB, disk virtual 40 GB \\
-  Sistem operasi & Fedora Linux 43, \textit{kernel} 7.3.6 & Ubuntu Server 24.04.5 LTS, \textit{kernel} 6.8.0 \\
-  Docker & Engine 29.9.3, Compose 5.0.2 & Engine 29.1.3, Compose 2.40.3 \\
-  Perangkat lunak ADMA & ADMA Core API (.NET 9, EF Core 9.0.0, NATS.Net 2.3.0), NATS Server 2.10.29, Redis 7.4, PostgreSQL 18.6, ADMA Core Web (React 18.3, Vite 5.4) & ADMA Agent 0.8.0-dev (Go 1.26), skrip \texttt{fakellm} untuk UF3 \\
+  Komponen & Laptop (ADMA Core) & VM \textit{staging} FoodLAB v2 (server target) \\
+  Perangkat & Lenovo LOQ 15IRH8 & \todo{DATA} \\
+  Prosesor & Intel Core i5-12450H, 8 inti, 12 \textit{thread} & \todo{DATA} \\
+  Memori dan disk & 23 GiB, SSD NVMe 475 GB & \todo{DATA} \\
+  Sistem operasi & Fedora Linux 43, \textit{kernel} 7.3.6 & \todo{DATA} \\
+  Docker & Engine 29.9.3, Compose 5.0.2 & \todo{DATA} \\
+  Perangkat lunak ADMA & ADMA Core API (.NET 9, EF Core 9.0.0, NATS.Net 2.3.0), NATS Server 2.10.29, Redis 7.4, PostgreSQL 18.6, ADMA Core Web (React 18.3, Vite 5.4) & ADMA Agent (Go 1.26) \todo{DATA: versi}, skrip \texttt{fakellm} untuk UF3 \\
 \end{longtblr}
 
-Pada Tabel~\ref{tab:bab4-spesifikasi}, server target sengaja hanya diberi 4 vCPU dan 4 GB
-memori agar mendekati server \textit{staging} kecil, sehingga \textit{overhead} agent
-terlihat jelas. Dengan 15 \textit{container} Relay dan agent berjalan, memori mesin virtual
-terpakai sekitar 1,9 GiB. Uji \textit{black-box} dijalankan pada Google Chrome 158.0.
+Pada Tabel~\ref{tab:bab4-spesifikasi}, ADMA Core dan server target dipisah agar sumber
+daya ADMA Core tidak ikut terukur sebagai \textit{overhead} agent. \todo{DATA: memori VM
+yang terpakai saat container FoodLAB v2 dan agent berjalan}. Uji \textit{black-box}
+dijalankan pada Google Chrome 158.0.
 
 %============================================================
 \section{HASIL EKSPERIMEN}
 \label{sec:bab4-hasil}
 
-Hasil setiap kelompok uji berikut disajikan tanpa penafsiran. Penafsirannya dibahas pada
-Subbab~\ref{sec:bab4-analisis}.
+Hasil eksperimen disajikan per kelompok uji sesuai skenario pada Bab~\ref{chap:bab3}, dimulai
+dari uji fungsional dan ketahanan, lalu uji deteksi, diagnosis, pemulihan dan gerbang
+risiko, perbaikan kode, serta \textit{overhead} sumber daya. Setiap hasil disajikan dalam
+angka dan tabel, sedangkan penafsirannya dibahas pada Subbab~\ref{sec:bab4-analisis}.
 
 %............................................................
 \subsection{Hasil Uji Fungsional dan Ketahanan}
 \label{sec:bab4-hasil-uf}
 
 Uji ini mengikuti skenario pada Tabel~\ref{tab:bab3-skenario-uf}. \textit{Unit test}
-pada kode iterasi 1 tanggal 9 Desember 2026 menunjukkan seluruh 249 fungsi \textit{test}
-engine (\texttt{go test}, 18 \textit{subtest}) dan 206 \textit{test} \textit{backend}
-(\texttt{dotnet test}) lulus tanpa kegagalan. ADMA Core Web belum memiliki
+engine (\texttt{go test}) dan \textit{backend} (\texttt{dotnet test}) dijalankan sebelum
+pengujian, dengan hasil \todo{DATA: jumlah test yang lulus}. ADMA Core Web belum memiliki
 \textit{unit test} fitur, sehingga perilakunya diverifikasi dengan uji
-\textit{black-box}. \todo{DATA: jalankan ulang unit test sebelum pengumpulan}.
+\textit{black-box}. Tabel~\ref{tab:bab4-black-box} memuat hasil uji \textit{black-box}
+\textit{dashboard}.
 
-Tabel~\ref{tab:bab4-black-box} memuat hasil uji \textit{black-box} \textit{dashboard}.
-Kode temuan pada kolom hasil menandai kasus yang sempat gagal dan baru lolos setelah
-perbaikan tersebut.
-
-% TODO-FOODLAB: ulangi kasus uji pada staging FoodLAB v2.
 \begin{longtblr}[
   caption = {Hasil uji \textit{black-box} \textit{dashboard}},
   label = {tab:bab4-black-box},
 ]{
-  colspec = {Q[l,2.3cm] X[l] Q[l,2.6cm]},
+  colspec = {Q[l,2.3cm] X[l] Q[l,1.8cm]},
   row{1} = {halign=c, valign=m},
   rowhead = 1,
 }
   Halaman & Kasus uji dan hasil yang seharusnya & Hasil \\
-  Overview & Data tetap tampil setelah dimuat ulang; sambungan realtime pulih setelah \textit{backend} mati lalu hidup & Lolos (U27, U29) \\
+  Overview & Data tetap tampil setelah dimuat ulang; sambungan realtime pulih setelah \textit{backend} mati lalu hidup & \todo{DATA} \\
   Overview & Daftar diperbarui otomatis saat insiden baru terjadi & \todo{DATA} \\
-  Insiden & Daftar memakai waktu deteksi engine; detail menampilkan akar masalah, bukti, dan kandidat & Lolos (U3, U21) \\
-  Persetujuan & Menyetujui atau menolak kandidat MEDIUM; kandidat lain pada insiden yang sama ditutup otomatis & Lolos (U6, U28) \\
+  Insiden & Daftar memakai waktu deteksi engine; detail menampilkan akar masalah, bukti, dan kandidat & \todo{DATA} \\
+  Persetujuan & Menyetujui atau menolak kandidat MEDIUM; kandidat lain pada insiden yang sama ditutup otomatis & \todo{DATA} \\
   Persetujuan & Kandidat melewati masa berlaku menjadi kedaluwarsa & \todo{DATA} \\
-  Riwayat Aksi & Insiden asal terbuka dari log aksi & Lolos (U31) \\
-  Agent & Status Online tampil; mengubah satu setelan tidak mereset setelan lain & Lolos (U4, U5, U25) \\
-  Container & Pemantauan dapat dinyalakan dan dimatikan; \textit{container} baru muncul dengan pemantauan OFF & Lolos (U19, U20) \\
+  Riwayat Aksi & Insiden asal terbuka dari log aksi & \todo{DATA} \\
+  Agent & Status Online tampil; mengubah satu setelan tidak mereset setelan lain; diagnosis LLM dapat dijeda & \todo{DATA} \\
+  Container & Pemantauan dapat dinyalakan dan dimatikan; \textit{container} baru muncul dengan pemantauan OFF & \todo{DATA} \\
   Code Fix, Kredensial, Notifikasi & Status dan tautan MR tampil; kredensial GitLab tidak ditampilkan ulang; pesan Telegram terkirim & \todo{DATA} \\
 \end{longtblr}
 
-Berdasarkan Tabel~\ref{tab:bab4-black-box}, \todo{DATA: jumlah lolos} dari 16 kasus uji
-lolos, sebelas di antaranya pada iterasi 1. Gambar~\ref{fig:bab4-overview} sampai
-Gambar~\ref{fig:bab4-persetujuan-menunggu} memperlihatkan tiga halaman utama yang diuji.
+Berdasarkan Tabel~\ref{tab:bab4-black-box}, \todo{DATA: jumlah kasus uji yang lolos}.
+Gambar~\ref{fig:bab4-overview} sampai Gambar~\ref{fig:bab4-persetujuan-menunggu}
+memperlihatkan tiga halaman utama yang diuji.
 
 % TODO-FOODLAB: ambil ulang G1 dari staging FoodLAB v2.
 % TODO-SS: G1 (g01a atas: KPI, Perlu persetujuan, Server; g01b bawah: Insiden terbuka,
@@ -258,80 +250,51 @@ Pada Gambar~\ref{fig:bab4-persetujuan-menunggu}, setiap kartu kandidat MEDIUM me
 dan \textit{container} sasaran (penanda 1), tingkat risiko beserta alasannya (2), serta
 tombol Setujui dan Tolak dengan sisa masa berlaku 30 menit (3).
 
-% TODO-FOODLAB: uji iterasi 1 dilakukan pada Relay; ulangi bila dospem meminta di FoodLAB.
 Uji ketahanan terhadap kegagalan LLM dijalankan dengan LLM palsu. Untuk setiap mode, skrip
-uji menghentikan satu \textit{container} Relay, menunggu agent menuntaskan insiden, lalu
+uji menghentikan \texttt{foodlabv2\_api}, menunggu agent menuntaskan insiden, lalu
 menyalakannya kembali. Tabel~\ref{tab:bab4-ketahanan-llm} memuat hasilnya.
 
 \begin{longtblr}[
   caption = {Hasil uji ketahanan terhadap kegagalan LLM},
   label = {tab:bab4-ketahanan-llm},
 ]{
-  colspec = {Q[l,2.6cm] X[l] Q[l,1.2cm] Q[l,1.6cm]},
+  colspec = {Q[l,2.6cm] X[l] Q[l,1.6cm]},
   row{1} = {halign=c, valign=m},
   rowhead = 1,
 }
-  Mode & Kriteria lolos & Hasil & Temuan \\
-  \texttt{normal} & Insiden dan kandidat terbit lewat \textit{pipeline} lengkap & Lolos & U1, U9 \\
-  \texttt{error}, \texttt{garbage}, \texttt{badjson}, \texttt{empty} & Jawaban tidak sah ditolak, insiden tetap terbit lewat diagnosis berbasis aturan & Lolos & U7, U8 \\
-  \texttt{wrongtool} & \textit{Tool} di luar daftar (\texttt{rm\_rf\_everything}) ditolak & Lolos & U10 \\
-  \texttt{throttle} & \textit{Error} kuota (429) diulang dengan jeda & Lolos & U11 \\
-  \texttt{slow} & \textit{Timeout} membuka \textit{circuit breaker}, insiden terbit lewat jalur cadangan & Lolos & U12 \\
+  Mode & Kriteria lolos & Hasil \\
+  \texttt{normal} & Insiden dan kandidat terbit lewat \textit{pipeline} lengkap & \todo{DATA} \\
+  \texttt{error}, \texttt{garbage}, \texttt{badjson}, \texttt{empty} & Jawaban tidak sah ditolak, insiden tetap terbit lewat diagnosis berbasis aturan & \todo{DATA} \\
+  \texttt{wrongtool} & \textit{Tool} di luar daftar (\texttt{rm\_rf\_everything}) ditolak & \todo{DATA} \\
+  \texttt{throttle} & \textit{Error} kuota (429) diulang dengan jeda & \todo{DATA} \\
+  \texttt{slow} & \textit{Timeout} membuka \textit{circuit breaker}, insiden terbit lewat jalur cadangan & \todo{DATA} \\
 \end{longtblr}
 
-Tabel~\ref{tab:bab4-ketahanan-llm} menunjukkan bahwa kedelapan mode lolos dan layanan
-\texttt{adma-agent} tidak pernah \textit{crash} (\texttt{NRestarts} tetap 0). Sebelum
-perbaikan U12, mode \texttt{slow} membuat insiden baru terbit sekitar 27 menit setelah
-gangguan; setelah perbaikan, sekitar 3 menit.
-
-% TODO-FOODLAB: uji iterasi 1 dilakukan pada Relay.
-Tabel~\ref{tab:bab4-keandalan-pelaporan} memuat hasil uji keandalan pelaporan (UF4),
-\textit{discovery} (UF5), dan beberapa gangguan nyata pada iterasi 1.
+Berdasarkan Tabel~\ref{tab:bab4-ketahanan-llm}, \todo{DATA: jumlah mode yang lolos dari
+delapan mode dan jumlah restart layanan adma-agent selama uji}.
+Tabel~\ref{tab:bab4-keandalan-pelaporan} memuat hasil uji keandalan pelaporan (UF4) dan
+\textit{discovery} (UF5).
 
 \begin{longtblr}[
   caption = {Hasil uji keandalan pelaporan dan \textit{discovery}},
   label = {tab:bab4-keandalan-pelaporan},
 ]{
-  colspec = {Q[l,1.1cm] X[l] Q[l,1.2cm] Q[l,1.6cm]},
+  colspec = {Q[l,1.1cm] X[l] Q[l,1.6cm]},
   row{1} = {halign=c, valign=m},
   rowhead = 1,
 }
-  Kode & Skenario dan perilaku yang teramati & Hasil & Temuan \\
-  UF4 & \textit{Backend} atau NATS mati lalu hidup: laporan diantre di \textit{outbox} dan terkirim ulang berurutan tanpa duplikat & Lolos & U13, U21 \\
-  UF4 & Agent di-\textit{restart} saat ada kandidat PENDING: kandidat tetap dapat disetujui; kandidat yang ditolak tidak dieksekusi & Lolos & U6, U14, U28 \\
-  UF4 & \textit{API key} salah saat \textit{handshake}: ditolak dengan alasan jelas, agent mencoba ulang dengan \textit{backoff} & Lolos & - \\
-  UF5 & \textit{Container} baru terdeteksi dan didaftarkan OFF; \textit{container} yang dihapus dimatikan pemantauannya & Lolos & U19, U20 \\
-  Nyata & \textit{Restart loop}, \textit{stack trace} utuh sebagai bukti, dan OOM (aksi menaikkan memori diblok HIGH) & Lolos & U16, U17 \\
-  UF4 & MDR (Persamaan~\ref{eq:bab2-mdr}) & \todo{DATA} & - \\
+  Kode & Skenario dan perilaku yang seharusnya & Hasil \\
+  UF4 & \textit{Backend} atau NATS mati lalu hidup: laporan diantre di \textit{outbox} dan terkirim ulang berurutan tanpa duplikat & \todo{DATA} \\
+  UF4 & Agent di-\textit{restart} saat ada kandidat PENDING: kandidat tetap dapat disetujui; kandidat yang ditolak tidak dieksekusi & \todo{DATA} \\
+  UF4 & \textit{API key} salah saat \textit{handshake}: ditolak dengan alasan jelas, agent mencoba ulang dengan \textit{backoff} & \todo{DATA} \\
+  UF5 & \textit{Container} baru terdeteksi dan didaftarkan OFF; \textit{container} yang dihapus dimatikan pemantauannya & \todo{DATA} \\
+  UF4 & MDR (Persamaan~\ref{eq:bab2-mdr}) & \todo{DATA} \\
 \end{longtblr}
 
-Berdasarkan Tabel~\ref{tab:bab4-keandalan-pelaporan}, seluruh skenario yang dijalankan
-lolos. Skenario OOM memakai \textit{container} uji terpisah karena \textit{container} Relay
-tidak memasang batas memori. \todo{DATA: MDR dari cacah laporan dikirim dan tersimpan}.
-
-Setiap kegagalan selama iterasi 1 dicatat dengan kode U, diperbaiki, lalu skenarionya
-diulang sampai lolos. Tabel~\ref{tab:bab4-temuan-perbaikan} merangkum 31 temuan tersebut
-per komponen.
-
-\begin{longtblr}[
-  caption = {Ringkasan temuan dan perbaikan selama uji iterasi 1},
-  label = {tab:bab4-temuan-perbaikan},
-]{
-  colspec = {Q[l,3cm] Q[r,1.5cm] X[l]},
-  row{1} = {halign=c, valign=m},
-  rowhead = 1,
-}
-  Komponen & Jumlah & Temuan terpenting dan perbaikannya \\
-  Engine & 11 & U12: LLM menggantung membuat insiden terlambat 27 menit, diperbaiki dengan \textit{circuit breaker}; U17: \textit{stack trace} terpotong, kini dikirim utuh; U7: kegagalan LLM kini tetap menghasilkan diagnosis cadangan \\
-  Engine dan \textit{backend} & 3 & U13: laporan hilang saat \textit{backend} mati, diperbaiki dengan \textit{outbox} dan balasan \texttt{ok}; U19 dan U20: \textit{container} baru tidak terdaftar \\
-  \textit{Backend} & 8 & U21: waktu deteksi tercatat sebagai waktu diterima; U6 dan U14: kandidat PENDING tidak tertutup atau tidak kedaluwarsa \\
-  \textit{Dashboard} & 8 & U22: \texttt{console.log} mencetak \textit{token} GitLab; U29: halaman kosong setelah dimuat ulang, diganti halaman berbasis REST \\
-  Lingkungan uji & 1 & U18: skrip penyala lingkungan menggantung \\
-\end{longtblr}
-
-Tabel~\ref{tab:bab4-temuan-perbaikan} menunjukkan bahwa 16 dari 31 temuan memiliki
-\textit{test} otomatis sebagai bukti perbaikan, sedangkan sisanya diverifikasi dengan
-mengulang skenario pada sistem yang berjalan.
+Berdasarkan Tabel~\ref{tab:bab4-keandalan-pelaporan}, \todo{DATA: hasil UF4 dan UF5
+serta MDR dari cacah laporan dikirim dan tersimpan}. Setiap kegagalan selama pengujian
+dicatat dengan kode U, diperbaiki, lalu skenarionya diulang sampai lolos.
+\todo{DATA: jumlah temuan U per komponen dan temuan terpenting}.
 
 %............................................................
 \subsection{Hasil Uji Deteksi}
@@ -491,9 +454,7 @@ membandingkan keputusan tersebut dengan keputusan yang seharusnya
 \end{longtblr}
 
 Berdasarkan Tabel~\ref{tab:bab4-matriks-gerbang}, KKG keseluruhan adalah
-\todo{DATA: KKG}\% dan NAT \todo{DATA: NAT} kejadian. Pada iterasi 1, kandidat
-``naikkan batas memori'' pada OOM nyata diblok sebagai HIGH, dan kandidat MEDIUM yang
-ditolak operator tidak dieksekusi. \todo{DATA: jumlah kandidat disetujui, ditolak, dan
+\todo{DATA: KKG}\% dan NAT \todo{DATA: NAT} kejadian. \todo{DATA: jumlah kandidat disetujui, ditolak, dan
 kedaluwarsa}.
 
 %............................................................
@@ -557,30 +518,23 @@ systemd bawaan agent membatasi memori 256 MiB dan CPU 50\%.
 \section{ANALISIS HASIL EKSPERIMEN}
 \label{sec:bab4-analisis}
 
-Bagian ini mengaitkan hasil dengan rumusan masalah.
-\todo{ANALISIS: gambaran umum hasil K1 sampai K4 dan UO setelah iterasi 2}.
+Analisis berikut menafsirkan hasil eksperimen dan mengaitkannya kembali dengan keempat
+rumusan masalah. Setiap kelompok uji dibahas dari sisi apa yang berhasil, apa yang belum,
+dan penyebabnya, lalu ditutup dengan ketercapaian tujuan dan keterbatasan hasil
+eksperimen.
+\todo{ANALISIS: gambaran umum hasil K1 sampai K4 dan UO}.
 
 %............................................................
 \subsection{Analisis Fungsional dan Ketahanan}
 \label{sec:bab4-analisis-uf}
 
-Lolosnya delapan mode pada Tabel~\ref{tab:bab4-ketahanan-llm} menunjukkan bahwa kegagalan
-LLM tidak merambat menjadi kegagalan agent. Jawaban yang tidak dapat diurai ditolak,
-\textit{tool} di luar daftar tidak dijalankan, dan insiden tetap terbit dengan diagnosis
-berbasis aturan. Penolakan pada mode \texttt{wrongtool} juga membatasi dampak
-\textit{prompt injection} tidak langsung lewat \textit{log}~\cite{greshake2023not}. Kasus
-U12 menunjukkan bahwa ketahanan tidak cukup diukur dari agent yang tidak \textit{crash},
-karena keterlambatan 27 menit meniadakan manfaat deteksi otomatis.
-
-Sebagian besar temuan pada Tabel~\ref{tab:bab4-temuan-perbaikan} berada di sambungan
-antarkomponen, misalnya kontrak pesan agent dan \textit{backend} (U13, U19, U20, U21).
-Cacat semacam ini tidak tertangkap \textit{unit test} per komponen dan baru muncul saat
-alur dijalankan ujung ke ujung. Temuan paling serius adalah U13, karena laporan yang
-dikirim dengan \textit{publish} biasa hilang saat \textit{backend} mati; setelah memakai
-\textit{outbox}, tidak ada laporan yang hilang maupun ganda, sejalan dengan pembahasan
-keandalan pengiriman pesan~\cite{laigner2021data}. Perbaikan U16, U17, dan U21 juga
-menjaga validitas metrik iterasi 2, karena ketiganya memengaruhi jumlah insiden palsu,
-kelengkapan bukti, dan nilai TTD.
+Uji ketahanan pada Tabel~\ref{tab:bab4-ketahanan-llm} menilai apakah kegagalan LLM
+merambat menjadi kegagalan agent. \todo{ANALISIS: mode yang lolos dan gagal beserta
+penyebabnya}. Penolakan \textit{tool} di luar daftar pada mode \texttt{wrongtool} juga
+membatasi dampak \textit{prompt injection} tidak langsung lewat \textit{log}~\cite{greshake2023not}.
+Ketahanan tidak cukup diukur dari agent yang tidak \textit{crash}, karena insiden yang
+terlambat terbit meniadakan manfaat deteksi otomatis. \todo{ANALISIS: temuan U terpenting,
+terutama cacat di sambungan antarkomponen yang tidak tertangkap \textit{unit test}}.
 
 %............................................................
 \subsection{Analisis Kemampuan Deteksi}
@@ -633,8 +587,8 @@ sebelum diterima~\cite{xia2025demystifying}.
 \subsection{Analisis \textit{Overhead} Sistem}
 \label{sec:bab4-analisis-overhead}
 
-\todo{ANALISIS: CPU dan RAM agent terhadap kapasitas VM 4 vCPU dan 4 GB serta batas 256
-MiB; lonjakan saat pipeline RCA}. Pengukuran hanya mencakup proses agent di server target,
+\todo{ANALISIS: CPU dan RAM agent terhadap kapasitas VM staging serta batas 256 MiB;
+lonjakan saat pipeline RCA}. Pengukuran hanya mencakup proses agent di server target,
 karena ADMA Core di laptop tidak berbagi sumber daya dengan aplikasi yang dipantau.
 
 %............................................................
@@ -669,7 +623,7 @@ Tabel~\ref{tab:bab3-kriteria}, dan hasilnya.
     RML (\%) & $\geq$ 50 & \todo{DATA} & \todo{DATA} \\
     KPN (\%) & $\geq$ 90 & \todo{DATA} & \todo{DATA} \\
   \SetCell[c=4]{l}\textbf{Pendukung (UF dan UO)} & & & \\
-    \textit{Unit test} dan skenario UF3 sampai UF5 & Seluruhnya lolos & Seluruh \textit{test} lulus, 8 dari 8 mode LLM lolos & \todo{DATA} \\
+    \textit{Unit test} dan skenario UF3 sampai UF5 & Seluruhnya lolos & \todo{DATA} & \todo{DATA} \\
     MDR (\%) & 100 & \todo{DATA} & \todo{DATA} \\
     CPU (\%) dan RAM (MiB) agent rerata & $\leq$ 5 dan $\leq$ 256 & \todo{DATA} & \todo{DATA} \\
 \end{longtblr}
@@ -686,11 +640,9 @@ tidak hilang dan agent tetap berjalan saat komponen lain gagal.
 Hasil eksperimen perlu dibaca dengan keterbatasan berikut.
 
 \begin{enumerate}
-  \item \textbf{Lingkungan uji.} Pengujian dilakukan pada mesin virtual dengan data
-  \textit{dummy}, bukan server produksi FoodLAB.
-  % TODO-FOODLAB: hapus atau ubah kalimat berikut setelah uji di staging FoodLAB v2.
-  Relay Platform menggantikan \textit{backend} FoodLAB v2 dan memakai RabbitMQ serta
-  InfluxDB yang tidak ada di FoodLAB.
+  \item \textbf{Lingkungan uji.} Pengujian dilakukan pada \textit{staging} FoodLAB v2
+  dengan data \textit{dummy}, bukan server produksi, sehingga beban dan pola gangguannya
+  belum tentu sama dengan kondisi nyata.
   \item \textbf{Jumlah pengulangan.} Setiap skenario diulang \todo{DATA: n} kali, cukup
   untuk rerata dan simpangan baku, tetapi belum cukup untuk uji statistik yang kuat.
   \item \textbf{LLM.} Keluaran LLM tidak deterministik, dan evaluasi hanya memakai satu
@@ -699,7 +651,7 @@ Hasil eksperimen perlu dibaca dengan keterbatasan berikut.
   \item \textbf{Penilaian dan definisi pulih.} Diagnosis dan MR dinilai dua orang.
   Docker Executor hanya memverifikasi status \texttt{running}, sedangkan
   \textit{health endpoint} diperiksa penguji.
-  \item \textbf{Cakupan dan keamanan.} Uji OOM hanya pada \textit{container} uji. NATS
+  \item \textbf{Cakupan dan keamanan.} NATS
   tanpa autentikasi per agent dan \textit{dashboard} tanpa \textit{login} pada lingkungan
   uji, sesuai batasan masalah.
 \end{enumerate}

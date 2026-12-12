@@ -110,13 +110,8 @@ persetujuan operator~\cite{mosqueirarey2023human}. Untuk gangguan yang
 berakar pada cacat kode sumber, ADMA menyusun usulan perbaikan dalam bentuk
 \textit{merge request} (MR) yang ditinjau manusia sebelum
 digabungkan~\cite{zhang2026systematic}.
-% TODO-FOODLAB: ganti kalimat berikut dengan "Pengujian dilakukan dengan injeksi
-% gangguan terkontrol pada lingkungan staging FoodLAB v2 di mesin virtual." setelah
-% data FoodLAB tersedia (K3). Sitasi tetap.
-Pengujian dilakukan dengan injeksi gangguan terkontrol pada sistem uji Relay Platform,
-yaitu kumpulan layanan .NET berbasis \textit{container} di mesin virtual, sebagai
-lingkungan uji yang mereplikasi karakteristik \textit{backend}
-FoodLAB v2~\cite{simonsson2021observability}.
+Pengujian dilakukan dengan injeksi gangguan terkontrol pada lingkungan \textit{staging}
+FoodLAB v2 di mesin virtual dengan data \textit{dummy}~\cite{simonsson2021observability}.
 
 \section{PERMASALAHAN}
 \label{sec:bab1-permasalahan}
@@ -156,15 +151,10 @@ Agar penelitian terfokus, proyek akhir ini menetapkan batasan masalah sebagai be
 \begin{enumerate}[label=\arabic*., leftmargin=*]
   \item Sistem dipasang pada \textit{host} Linux dengan systemd dan Docker (Docker
         Compose); lingkungan orkestrasi seperti Kubernetes tidak dicakup.
-  % TODO-FOODLAB: setelah data FoodLAB tersedia, ganti butir 2 dengan:
-  % "Evaluasi utama dilakukan pada lingkungan \textit{staging} FoodLAB v2 di mesin
-  % virtual yang berisi \textit{container} API ASP.NET Core, PostgreSQL, Redis, MinIO,
-  % dan web admin dengan data \textit{dummy}, bukan pada server produksi yang melayani
-  % pengguna." (K3)
-  \item Pengujian dilakukan pada sistem uji Relay Platform (layanan .NET berbasis
-        \textit{container}) di mesin virtual sebagai lingkungan uji yang mereplikasi
-        karakteristik \textit{backend} FoodLAB v2, bukan pada server produksi FoodLAB
-        yang melayani pengguna.
+  \item Pengujian dilakukan pada lingkungan \textit{staging} FoodLAB v2 di mesin virtual
+        yang berisi \textit{container} API ASP.NET Core, PostgreSQL, Redis, MinIO, dan web
+        admin dengan data \textit{dummy}, bukan pada server produksi yang melayani
+        pengguna.
   \item Gangguan dibangkitkan melalui injeksi terkontrol yang penyebabnya diketahui
         (\textit{ground truth}), sesuai katalog skenario pada
         Tabel~\ref{tab:bab3-skenario-injeksi}.

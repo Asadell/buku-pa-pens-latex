@@ -25,9 +25,8 @@ setiap klaim terhadap keluaran \textit{tool}, memulihkan gangguan tingkat
 perbaikan kode dalam bentuk \textit{merge request}. Pembeda utama ADMA terletak pada dua
 hal: keputusan eksekusi aksi tidak diserahkan kepada LLM, dan diagnosis yang klaimnya
 tidak didukung bukti tidak dipakai sebagai dasar aksi otomatis.
-% TODO-FOODLAB: sesuaikan kalimat lingkungan uji setelah data staging FoodLAB v2 tersedia.
-Pengujian dilakukan pada lingkungan uji berbasis \textit{container} di mesin virtual
-dengan gangguan yang diinjeksikan secara terkontrol.
+Pengujian dilakukan pada lingkungan \textit{staging} FoodLAB v2 di mesin virtual dengan
+data \textit{dummy} dan gangguan yang diinjeksikan secara terkontrol.
 
 Terkait tujuan pertama, keempat agen persepsi (MPA, LPA, SRA, AMA) mendeteksi
 gangguan pada skenario I1 sampai I9 dengan \textit{detection rate} sebesar
@@ -50,9 +49,7 @@ Terkait tujuan ketiga, Safety Gate dan Docker Executor memulihkan
 Recovery} ADMA adalah \todo{DATA: MTTR} detik, dibandingkan \todo{DATA: MTTR manual} detik
 pada pemulihan manual, dengan \textit{action success rate} sebesar \todo{DATA: ASR}\%.
 Kesesuaian keputusan gerbang terhadap aturan mencapai \todo{DATA: KKG}\%, dan jumlah aksi
-tidak aman yang tereksekusi adalah \todo{DATA: NAT}. Pada uji iterasi 1, aksi menaikkan
-batas memori pada gangguan OOM nyata diblok sebagai aksi berisiko tinggi, dan kandidat
-yang ditolak operator tidak dieksekusi.
+tidak aman yang tereksekusi adalah \todo{DATA: NAT}.
 
 Terkait tujuan keempat, Code Fix Agent menghasilkan \textit{merge request} yang
 dinilai layak oleh peninjau pada \todo{DATA: jumlah} dari \todo{DATA: jumlah} skenario
@@ -75,11 +72,7 @@ ADMA untuk lingkungan \textit{staging} FoodLAB berdasarkan Tabel ketercapaian tu
 Berdasarkan keterbatasan hasil eksperimen, terdapat beberapa saran untuk pengembangan
 ADMA berikutnya.
 
-Pertama, pengujian perlu dipindahkan sepenuhnya ke \textit{staging} FoodLAB v2 dengan
-\textit{container} \texttt{foodlabv2\_api}, \texttt{foodlabv2\_postgres},
-\texttt{foodlabv2\_redis}, dan \texttt{foodlabv2\_minio}, menggunakan data \textit{dummy} yang
-dibangkitkan dari \textit{seeder} dan skrip beban, lalu seluruh skenario uji deteksi, diagnosis, pemulihan, dan perbaikan kode
-diulang. Hasil pada Relay dapat dipertahankan sebagai uji generalisasi. Setelah itu,
+Pertama, pengujian dilakukan pada \textit{staging} dengan data \textit{dummy}, sehingga
 pemasangan di server produksi FoodLAB sebaiknya diawali dengan mode \textit{dry-run}
 agar keputusan Safety Gate dapat diamati pada gangguan nyata tanpa ada aksi yang benar-benar
 dieksekusi. Pemasangan ini juga memerlukan izin pengelola server.
