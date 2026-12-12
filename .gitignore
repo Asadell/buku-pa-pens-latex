@@ -333,3 +333,6 @@ plan/
 
 # Sumber diagram draw.io (PNG hasil ekspor ada di assets/)
 drawio/
+
+# Jurnal percobaan BAB 4 (FoodLAB v2): catatan langkah, perintah, dan hasil; bukan bagian buku
+jurnal-percobaan/

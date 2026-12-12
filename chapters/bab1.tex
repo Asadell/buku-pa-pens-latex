@@ -27,9 +27,9 @@ yang saling bergantung, misalnya layanan \textit{Application Programming Interfa
 (API), basis data, \textit{cache}, dan penyimpanan objek~\cite{bentaleb2022containerization}.
 Pada susunan seperti ini, gangguan di lingkungan produksi atau insiden tidak dapat
 dihindari sepenuhnya, dan siklus penanganannya, mulai dari deteksi, diagnosis, sampai
-mitigasi, masih banyak bergantung pada kerja manual para insinyur~\cite{notaro2021survey}.
+mitigasi, masih banyak bergantung pada kerja manual tim teknis~\cite{notaro2021survey}.
 Penyebab insiden sangat beragam, sehingga waktu mitigasinya bergantung pada pengetahuan
-dan pengalaman insinyur yang menanganinya~\cite{wang2023understanding}.
+dan pengalaman orang yang menanganinya~\cite{wang2023understanding}.
 Kesulitan ini bertambah ketika satu kegagalan merambat ke komponen lain, karena gejala
 muncul di banyak tempat sementara akar masalahnya hanya satu~\cite{zhou2021fault}.
 Dua ukuran yang lazim digunakan untuk menilai kecepatan penanganan insiden adalah
@@ -37,7 +37,7 @@ Dua ukuran yang lazim digunakan untuk menilai kecepatan penanganan insiden adala
 dan \textit{Mean Time to Recovery} (MTTR), yaitu rata-rata waktu sampai layanan
 pulih~\cite{grottke2016recovery}. Untuk menekan kedua ukuran tersebut,
 sistem perlu memiliki \textit{observability}, yaitu kemampuan memahami kondisi internal
-sistem dari log, metrik, dan jejak eksekusinya~\cite{usman2022survey}. Sistem juga perlu
+sistem dari log, metrik, dan \textit{trace}-nya~\cite{usman2022survey}. Sistem juga perlu
 memiliki kemampuan \textit{self-healing}, yaitu kemampuan mendeteksi, mendiagnosis, dan memulihkan
 kegagalannya sendiri~\cite{wong2022selfadaptive}.
 
@@ -127,12 +127,11 @@ proyek akhir ini adalah sebagai berikut:
 
 \begin{enumerate}[label=\arabic*., leftmargin=*]
   \item Bagaimana mendeteksi gangguan pada layanan \textit{backend} FoodLAB berbasis
-        Docker secara otomatis dengan \textit{detection rate} yang tinggi, \textit{Mean
-        Time to Detect} (MTTD) yang lebih singkat daripada pemeriksaan manual, dan jumlah
-        insiden palsu yang rendah pada periode normal?
+        Docker secara otomatis dengan \textit{detection rate} yang tinggi dan
+        \textit{Mean Time to Detect} (MTTD) yang terukur?
   \item Bagaimana menghasilkan diagnosis akar masalah berbasis LLM yang tepat dan
-        didukung bukti telemetri, dengan konsumsi \textit{token} yang lebih hemat
-        daripada investigasi tanpa penyaringan awal?
+        didukung bukti telemetri, dengan konsumsi \textit{token} yang terukur per
+        insiden?
   \item Bagaimana memulihkan gangguan pada tingkat \textit{container} secara otomatis
         tanpa mengeksekusi aksi berisiko tinggi maupun aksi yang didasari diagnosis yang
         tidak tervalidasi?
@@ -170,8 +169,8 @@ Agar penelitian terfokus, proyek akhir ini menetapkan batasan masalah sebagai be
         diusulkan sebagai langkah manual. Status pulih ditetapkan dari
         \textit{container} yang kembali berstatus \texttt{running} ditambah pemeriksaan
         \textit{health endpoint} oleh penguji.
-  \item Penalaran menggunakan satu model LLM selama evaluasi utama, yaitu DeepSeek
-        V4.1 Flash dari DeepSeek; perbandingan antarprovider tidak termasuk evaluasi.
+  \item Penalaran menggunakan satu model LLM selama evaluasi utama, yaitu Claude
+        Sonnet 5.5 dari Anthropic; perbandingan antarprovider tidak termasuk evaluasi.
   \item \textit{Merge request} hanya dibuat ke repositori GitLab yang dipetakan
         (\textit{fork} atau \textit{branch} uji), tidak pernah digabungkan otomatis, dan
         tidak dikompilasi atau diuji oleh agen; kelayakannya dinilai oleh peninjau
@@ -191,20 +190,16 @@ memulihkan gangguan \textit{backend} FoodLAB melalui penalaran berbasis bukti, g
 risiko berlapis yang ditetapkan kode, dan usulan perbaikan kode yang dapat ditinjau
 manusia. Tujuan tersebut dirinci sejajar dengan rumusan masalah sebagai berikut:
 
-% Angka target tidak ditulis sebelum K5 disepakati; bila sudah, samakan
-% dengan tabel kriteria keberhasilan (tab:bab3-kriteria).
 \begin{enumerate}[label=\arabic*., leftmargin=*]
   \item Menerapkan empat agen persepsi, yaitu Metric Perception Agent (MPA), Log
         Perception Agent (LPA), System Resource Agent (SRA), dan Activity Monitoring
         Agent (AMA), yang mendeteksi gangguan \textit{backend} FoodLAB, diukur dengan
-        \textit{detection rate}, MTTD dibandingkan pemeriksaan manual, dan jumlah insiden
-        palsu per jam.
+        \textit{detection rate} dan MTTD.
   \item Menerapkan \textit{pipeline} RCA berbasis bukti (Alert Correlator, Pre-Filter,
         investigasi ber-\textit{tool}, Claim Validator, dan eskalasi adaptif) yang
         menghasilkan diagnosis akar masalah, diukur dengan persentase insiden yang akar
         masalahnya didiagnosis tepat sesuai penyebab gangguan yang diinjeksikan dan
-        rasio penghematan \textit{token}
-        dibandingkan investigasi tanpa Pre-Filter.
+        konsumsi \textit{token} per insiden.
   \item Menerapkan gerbang risiko berlapis (Safety Gate) dan Docker Executor yang
         memulihkan gangguan secara otomatis, diukur dengan \textit{autonomous recovery
         rate}, MTTR, \textit{action success rate}, kesesuaian keputusan gerbang, dan

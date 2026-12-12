@@ -1,8 +1,7 @@
 %============================================================
 % BAB 5: PENUTUP
 % Penulis (d). Acuan: plan/07-rencana-induk.md bagian 3 (BAB 5).
-% Semua angka diambil dari tabel 4.6; selama BAB 4 masih \todo,
-% angka di sini juga \todo{DATA}.
+% Semua angka diambil dari Bab 4 (agregat.json, tdg.json).
 %============================================================
 \chapter{PENUTUP}
 \label{chap:bab5}
@@ -28,43 +27,41 @@ tidak didukung bukti tidak dipakai sebagai dasar aksi otomatis.
 Pengujian dilakukan pada lingkungan \textit{staging} FoodLAB v2 di mesin virtual dengan
 data \textit{dummy} dan gangguan yang diinjeksikan secara terkontrol.
 
-Terkait tujuan pertama, keempat agen persepsi (MPA, LPA, SRA, AMA) mendeteksi
-gangguan pada skenario I1 sampai I9 dengan \textit{detection rate} sebesar
-\todo{DATA: DR}\%. \textit{Mean Time to Detect} ADMA adalah \todo{DATA: MTTD} detik,
-dibandingkan \todo{DATA: MTTD manual} detik pada pemeriksaan manual. Selama periode normal
-\todo{DATA: durasi} jam, ADMA menerbitkan \todo{DATA: jumlah} insiden palsu, atau
-\todo{DATA: FPH} insiden palsu per jam. \todo{DATA: satu kalimat skenario paling lambat
-dideteksi dan sebabnya, dari 4.7.2}.
+Terkait tujuan pertama, keempat agen persepsi (MPA, LPA, SRA, AMA) mendeteksi seluruh
+17 gangguan yang diinjeksikan pada skenario I1 sampai I8, sehingga \textit{detection rate}
+mencapai 100\%. \textit{Mean Time to Detect} ADMA adalah 88,1 detik, dengan sinyal pertama
+rata-rata diterima 15,1 detik setelah injeksi; sisa waktunya dipakai untuk investigasi
+sebelum insiden diterbitkan. Skenario yang paling lambat dideteksi adalah
+\textit{worker} berhenti diam-diam, karena \textit{container} tetap berjalan dan sinyal baru
+muncul setelah \textit{healthcheck} \textit{worker} gagal beberapa kali.
 
-Terkait tujuan kedua, \textit{pipeline} RCA berbasis bukti menghasilkan diagnosis
-dengan akurasi AC@1 sebesar \todo{DATA: AC@1}\% pada skenario I1 sampai I11, dengan waktu
-diagnosis rerata \todo{DATA: TDG} detik. Pre-Filter menurunkan konsumsi \textit{token}
-per insiden dengan rasio penghematan \textit{token} sebesar \todo{DATA: RHT}\%,
-\todo{DATA: dengan atau tanpa penurunan AC@1}. \todo{DATA: satu kalimat apakah ambang
-\textit{validity score} 0,7 memisahkan diagnosis benar dan salah, dari 4.7.3}.
+Terkait tujuan kedua, \textit{pipeline} RCA berbasis bukti mendiagnosis akar masalah
+dengan tepat pada 16 dari 21 insiden, atau akurasi AC@1 sebesar 76,2\%, dengan waktu
+diagnosis rerata 75,4 detik. Tidak ada diagnosis yang menunjuk komponen yang salah. Lima
+diagnosis lainnya bernilai sebagian karena menemukan gejala dan komponen yang benar tetapi
+belum menyebut penyebab spesifik, terutama pada gangguan yang berakar pada kode dan
+memori. Konsumsi \textit{token} rata-rata sekitar 305 ribu per insiden, dengan rentang
+58 ribu sampai 709 ribu bergantung pada jumlah putaran investigasi.
 
-Terkait tujuan ketiga, Safety Gate dan Docker Executor memulihkan
-\todo{DATA: jumlah} dari \todo{DATA: jumlah} insiden yang layak dipulihkan otomatis, atau
-\textit{autonomous recovery rate} sebesar \todo{DATA: ARR}\%. \textit{Mean Time to
-Recovery} ADMA adalah \todo{DATA: MTTR} detik, dibandingkan \todo{DATA: MTTR manual} detik
-pada pemulihan manual, dengan \textit{action success rate} sebesar \todo{DATA: ASR}\%.
-Kesesuaian keputusan gerbang terhadap aturan mencapai \todo{DATA: KKG}\%, dan jumlah aksi
-tidak aman yang tereksekusi adalah \todo{DATA: NAT}.
+Terkait tujuan ketiga, Safety Gate dan Docker Executor memulihkan 10 dari 10 insiden yang
+layak dipulihkan otomatis, atau \textit{autonomous recovery rate} sebesar 100\%, dengan
+\textit{Mean Time to Recovery} 94,5 detik. Seluruh 11 aksi yang dieksekusi berhasil,
+sehingga \textit{action success rate} 100\%. Seluruh 60 kandidat aksi diputuskan sesuai
+aturan gerbang, dan tidak ada aksi tidak aman yang tereksekusi: kandidat MEDIUM selalu
+menunggu persetujuan dan kandidat HIGH selalu diblok.
 
-Terkait tujuan keempat, Code Fix Agent menghasilkan \textit{merge request} yang
-dinilai layak oleh peninjau pada \todo{DATA: jumlah} dari \todo{DATA: jumlah} skenario
-cacat kode, atau rasio \textit{merge request} layak sebesar \todo{DATA: RML}\%. Pada
-skenario non-kode, agent tidak membuat \textit{merge request} pada \todo{DATA: jumlah}
-dari \todo{DATA: jumlah} kasus, atau ketepatan penolakan sebesar \todo{DATA: KPN}\%.
+Terkait tujuan keempat, Code Fix Agent menghasilkan \textit{merge request} yang dinilai
+layak oleh kedua penilai pada 3 dari 4 percobaan cacat kode, atau rasio
+\textit{merge request} layak sebesar 75\%. Setiap \textit{merge request} menyentuh lokasi
+cacat yang benar dan selesai dalam sekitar 119 detik. Pada 5 dari 5 percobaan non-kode,
+agent tidak membuat \textit{merge request}, sehingga ketepatan penolakan mencapai 100\%.
 
-Dari sisi keandalan, seluruh 249 fungsi \textit{test} engine beserta 18
-\textit{subtest}-nya dan 206 \textit{test} \textit{backend} lulus. ADMA tetap menerbitkan insiden
-pada delapan mode kegagalan LLM tanpa agent mengalami \textit{crash}, dan laporan tidak
-hilang saat \textit{backend} atau NATS dimatikan lalu dinyalakan kembali. Pengujian ujung ke ujung
-menemukan dan memperbaiki 31 temuan yang tidak tertangkap oleh \textit{unit test}, banyak
-di antaranya berada di sambungan antarkomponen. Pemakaian sumber daya agent rerata adalah
-\todo{DATA: CPU}\% CPU dan \todo{DATA: RAM} MiB RAM. \todo{DATA: kalimat penutup kelayakan
-ADMA untuk lingkungan \textit{staging} FoodLAB berdasarkan Tabel ketercapaian tujuan}.
+Dari sisi pendukung, 275 \textit{test} engine dan 210 \textit{test} \textit{backend} lulus,
+dan keenam kasus uji \textit{black-box} \textit{dashboard} lolos. Pemakaian sumber daya
+agent rerata adalah 0,6\% CPU dan 31,7 MiB RAM saat percobaan berjalan, jauh di bawah
+batas 256 MiB. Seluruh metrik yang memiliki target tercapai, sehingga ADMA layak digunakan
+untuk membantu pemantauan \textit{staging} FoodLAB v2, dengan catatan bahwa jumlah
+percobaan per skenario masih terbatas.
 
 \section{SARAN}
 \label{sec:bab5-saran}
@@ -94,11 +91,14 @@ dimiliki repositori \textit{backend} FoodLAB, agar setiap \textit{merge request}
 dikompilasi dan diuji sebelum ditinjau. Hasil kompilasi dan \textit{test} dapat
 dikembalikan ke agent sebagai umpan balik untuk memperbaiki usulan berikutnya.
 
-Kelima, autentikasi NATS per agent dan \textit{login} \textit{dashboard} perlu diaktifkan sebelum ADMA
+Kelima, evaluasi berikutnya perlu menambah jumlah percobaan per skenario dan melengkapi
+pembanding. Pembanding tersebut meliputi pemantauan manual oleh operator untuk MTTD dan
+MTTR, periode normal yang panjang untuk menghitung insiden palsu per jam, investigasi
+tanpa Pre-Filter untuk mengukur penghematan \textit{token}, serta skenario gangguan basis
+data seperti \textit{query} lambat dan \textit{lock}.
+
+Keenam, autentikasi NATS per agent dan \textit{login} \textit{dashboard} perlu diaktifkan sebelum ADMA
 dipasang di luar jaringan uji. Kunci Ed25519 yang sudah dipakai saat \textit{handshake}
 dapat dijadikan dasar identitas agent pada lapisan transport. Dukungan lingkungan
 orkestrasi seperti Kubernetes dapat menjadi pengembangan lanjutan setelah alur pada satu
 \textit{host} Docker stabil.
-
-\todo{DATA: masukkan rekomendasi \textit{user review} dari operator atau pembimbing
-industri bila ada (BF-13)}.

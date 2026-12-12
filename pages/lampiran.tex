@@ -21,8 +21,7 @@ digunakan pada uji coba.
 
 Kode sumber ADMA terbagi menjadi tiga repositori di GitLab. Setiap tautan berikut
 mengarah ke repositori beserta keterangan isinya.
-\todo{KONFIRMASI: pastikan ketiga repositori dapat diakses penguji (publik atau akses
-diberikan) dan cantumkan \textit{commit} final}
+% KONFIRMASI pemilik PA: pastikan ketiga repositori dapat diakses penguji.
 
 \begin{enumerate}
   \item \textbf{ADMA Agent (engine)}:
@@ -48,44 +47,32 @@ diberikan) dan cantumkan \textit{commit} final}
 
 Bagian ini memuat perintah yang digunakan untuk membangkitkan setiap skenario pada
 Tabel~\ref{tab:bab3-skenario-injeksi}, agar uji coba dapat diulang. Semua perintah
-dijalankan di server target. Sebelum setiap putaran, mesin virtual dikembalikan ke
-\textit{snapshot} sehat.
+dijalankan di server target pada folder \textit{stack} FoodLAB v2. Setelah setiap
+percobaan, keadaan injeksi dikembalikan, misalnya \textit{image} API normal dirilis ulang,
+sebelum percobaan berikutnya dimulai.
 
-% TODO-FOODLAB: perintah di bawah belum dijalankan; perbarui setelah staging siap.
 \begin{enumerate}
   \item \textbf{I1 Layanan berhenti.} \texttt{docker stop foodlabv2\_api}.
   \item \textbf{I2 Layanan \textit{crash}.} \texttt{docker kill foodlabv2\_api}.
-  \item \textbf{I3 \textit{Crash-loop}.} Rusak \textit{connection string} pada berkas lingkungan \textit{staging}, lalu
-  \texttt{docker compose up -d} sehingga API gagal start berulang.
-  \item \textbf{I4 Basis data mati.} \texttt{docker stop foodlabv2\_postgres}, nyalakan
-  lagi setelah 2 menit.
-  \item \textbf{I5 \textit{Cache} atau \textit{broker} mati.} \texttt{docker stop foodlabv2\_redis}, nyalakan lagi setelah
-  2 menit.
-  \item \textbf{I6 \textit{Query} lambat atau \textit{lock}.} Jalankan
-  \texttt{SELECT pg\_sleep(10)} berulang atau \texttt{LOCK TABLE} pada tabel pesanan
-  melalui \texttt{psql} di \textit{container} PostgreSQL.
-  \todo{DATA: pastikan dapat dijalankan pada foodlabv2\_postgres}
-  \item \textbf{I7 Kehabisan memori (OOM).} Pasang \texttt{mem\_limit} kecil pada
-  \texttt{foodlabv2\_api} di berkas Compose lalu jalankan beban.
-  \item \textbf{I8 \textit{Error} aplikasi berulang.} Kirim
-  \textit{request} tidak valid berulang ke \textit{endpoint} pesanan atau voucher.
-  \item \textbf{I9 \textit{Worker} berhenti diam-diam.} Jalankan versi uji yang
-  mematikan satu \textit{background worker} sementara \textit{container} tetap
-  \texttt{running}.
-  \item \textbf{I10 Cacat kode.} \textit{Branch} uji dengan cacat \textit{null reference}
-  tertanam pada layanan yang memiliki pemetaan GitLab, lalu picu \textit{endpoint} yang
-  melewati baris tersebut.
-  \item \textbf{I11 Cacat kontrak.} \textit{Commit} uji yang mengganti nama sebuah
-  \textit{method} tanpa memperbarui pemanggilnya. \todo{DATA: siapkan di repositori
-  uji}
-  \item \textbf{I12 Periode normal.} Biarkan sistem berjalan 6 sampai 24 jam tanpa injeksi
-  dengan beban ringan dari pembangkit lalu lintas.
+  \item \textbf{I3 \textit{Crash-loop}.} API dirilis ulang dengan kata sandi basis data
+  yang salah, yaitu \texttt{API\_DB\_PASSWORD=salah-konfigurasi docker compose up -d api},
+  sehingga API gagal dimulai berulang.
+  \item \textbf{I4 Basis data mati.} \texttt{docker stop foodlabv2\_postgres}.
+  \item \textbf{I5 \textit{Cache} mati.} \texttt{docker stop foodlabv2\_redis}.
+  \item \textbf{I6 Kehabisan memori (OOM).} \texttt{docker update --memory 192m
+  --memory-swap 192m foodlabv2\_api}, lalu API dijalankan ulang sehingga proses
+  \textit{startup} melampaui batas memori.
+  \item \textbf{I7 \textit{Error} aplikasi berulang.} Akun penyimpanan objek milik API
+  dinonaktifkan dengan \texttt{mc admin user disable local foodlab-api}, lalu foto menu
+  diunduh berulang melalui API sehingga \textit{endpoint} media mengembalikan
+  \textit{error} 500.
+  \item \textbf{I8 \textit{Worker} berhenti diam-diam.} API dirilis dengan \textit{image}
+  dari \textit{branch} uji yang menghentikan \texttt{OrderTimeoutWorker} setelah
+  beberapa menit, sementara \textit{container} tetap \texttt{running}.
+  \item \textbf{I9 Cacat kode (\textit{null reference}).} API dirilis dengan
+  \textit{image} dari \textit{branch} uji yang memanggil \texttt{categoryName.Trim()}
+  tanpa pemeriksaan \textit{null}, lalu detail menu tanpa kategori diminta berulang.
+  \item \textbf{I10 Penggantian nama tanpa migrasi.} API dirilis dengan \textit{image}
+  dari \textit{branch} uji yang mengganti nama properti \texttt{SequenceCounter.CurrentValue}
+  tanpa migrasi basis data, lalu \textit{checkout} pesanan dijalankan berulang.
 \end{enumerate}
-
-Uji ketahanan terhadap kegagalan LLM menggunakan skrip
-\texttt{uji-mode.sh} dengan argumen mode LLM, nama \textit{container} yang dihentikan, dan
-batas waktu tunggu dalam detik, misalnya \texttt{bash uji-mode.sh garbage foodlabv2\_api 300}.
-Skrip ini menulis mode ke berkas pengatur LLM palsu, menghentikan \textit{container},
-menunggu sampai \textit{log} agent menunjukkan insiden tuntas, mencetak potongan
-\textit{log}, lalu mengembalikan mode \texttt{normal} dan menyalakan kembali
-\textit{container}.

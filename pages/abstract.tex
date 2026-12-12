@@ -24,17 +24,17 @@ low-risk actions backed by a validated diagnosis are executed automatically, whi
 actions require operator approval or are blocked. For source code defects, the Code Fix
 Agent prepares a merge request that is reviewed by a human. Testing uses controlled
 fault injection
-on the FoodLAB v2 staging environment in a virtual machine. The results show a detection
-rate of \todo{DATA: DR} with an MTTD of \todo{DATA: MTTD} seconds compared with
-\todo{DATA: MTTD manual} seconds for manual inspection, a diagnosis accuracy (AC@1) of
-\todo{DATA: AC@1}, and token savings of \todo{DATA: RHT} compared with investigation
-without the Pre-Filter. Automated recovery reaches an autonomous recovery rate of
-\todo{DATA: ARR} with an MTTR of \todo{DATA: MTTR} seconds and no unsafe action
-executed (\todo{DATA: NAT}), while \todo{DATA: RML} of the merge requests are rated
-acceptable by reviewers. In resilience testing, the agent keeps running when the
-LLM service fails or slows down, and no report is lost when the ADMA backend is
-temporarily down. These results show that
-ADMA \todo{DATA: qualitative conclusion once the figures are available}.}
+on the FoodLAB v2 staging environment in a virtual machine, with Claude Sonnet 5.5 as the
+LLM. The results show that ADMA detected all 17 injected failures with an MTTD of 88.1
+seconds and correctly diagnosed the root cause in 16 of 21 incidents, an accuracy of
+76.2\%. The diagnoses were rated by two independent raters using the same rubric, who agreed
+on 85.7\% of them. Automated recovery succeeded in 10 of 10 incidents eligible for automatic recovery
+with an MTTR of 94.5 seconds, and all 60 action candidates were decided according to the
+gate rules with no unsafe action executed. The Code Fix Agent produced an acceptable merge
+request in 3 of 4 code defect trials and created no merge request in any non-code trial,
+while the agent used on average 0.6\% CPU and 31.7 MiB of RAM. These results show that
+ADMA can speed up the handling of FoodLAB backend failures while keeping risky actions
+under operator control.}
 
 \vspace{0.5cm}
 \noindent\textbf{Keywords:} \textit{AIOps, root cause analysis, large language model,

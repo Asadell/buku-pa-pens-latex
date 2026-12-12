@@ -2,8 +2,7 @@
 % HALAMAN ABSTRAK (halaman v)
 % Satu paragraf, 300-350 kata: latar belakang (1 kalimat),
 % permasalahan (1-2), solusi (sekitar 5), kinerja (sekitar 2).
-% Angka hasil diambil dari tabel 4.6 (satu set data dengan BAB 4
-% dan BAB 5). Selama BAB 4 belum lengkap, angka memakai \todo{DATA}.
+% Angka hasil diambil dari Bab 4 (satu set data dengan Bab 5).
 % Setiap revisi Abstrak ID harus diikuti revisi pages/abstract.tex.
 % Tanpa "diharapkan"/"akan", tanpa rujukan nomor tabel/gambar.
 %============================================================
@@ -28,17 +27,18 @@ berisiko rendah dengan diagnosis tervalidasi yang dieksekusi otomatis, sedangkan
 lain memerlukan persetujuan operator atau diblokir. Untuk cacat kode sumber, Code Fix
 Agent menyusun \textit{merge request} yang ditinjau manusia. Pengujian menggunakan injeksi
 gangguan terkontrol
-pada lingkungan \textit{staging} FoodLAB v2 di mesin virtual. Hasil pengujian menunjukkan
-\textit{detection rate} sebesar \todo{DATA: DR} dengan MTTD \todo{DATA: MTTD} detik
-dibandingkan \todo{DATA: MTTD manual} detik pada pemeriksaan manual, akurasi diagnosis
-AC@1 sebesar \todo{DATA: AC@1}, dan penghematan \textit{token} sebesar
-\todo{DATA: RHT} dibandingkan investigasi tanpa Pre-Filter. Pemulihan otomatis mencapai
-\textit{autonomous recovery rate} \todo{DATA: ARR} dengan MTTR \todo{DATA: MTTR} detik
-tanpa aksi tidak aman yang tereksekusi (\todo{DATA: NAT}), sedangkan
-\todo{DATA: RML} \textit{merge request} dinilai layak oleh peninjau. Pada uji
-ketahanan, agen tetap berjalan ketika layanan LLM gagal atau lambat, dan laporan tidak
-hilang ketika \textit{backend} ADMA mati sementara. Hasil tersebut menunjukkan bahwa ADMA
-\todo{DATA: simpulan kualitatif setelah angka tersedia}.
+pada lingkungan \textit{staging} FoodLAB v2 di mesin virtual dengan Claude Sonnet 5.5
+sebagai LLM. Hasil pengujian menunjukkan bahwa ADMA mendeteksi seluruh 17 gangguan yang
+diinjeksikan dengan MTTD 88,1 detik dan mendiagnosis akar masalah dengan tepat pada 16 dari
+21 insiden, atau akurasi 76,2\%. Diagnosis dinilai oleh dua penilai independen dengan rubrik yang sama, dan kedua
+penilai memberi nilai yang sama pada 85,7\% diagnosis. Pemulihan otomatis berhasil pada 10 dari 10 insiden yang
+layak dipulihkan otomatis dengan MTTR 94,5 detik, dan seluruh 60 kandidat aksi diputuskan
+sesuai aturan gerbang tanpa aksi tidak aman yang tereksekusi. Code Fix Agent menghasilkan
+\textit{merge request} layak pada 3 dari 4 percobaan cacat kode dan tidak membuat
+\textit{merge request} pada seluruh percobaan non-kode, dengan pemakaian sumber daya agent
+rerata 0,6\% CPU dan 31,7 MiB RAM. Hasil tersebut menunjukkan bahwa ADMA mampu mempercepat
+penanganan gangguan \textit{backend} FoodLAB sekaligus menjaga aksi berisiko tetap di
+bawah kendali operator.
 
 \vspace{0.5cm}
 \noindent\textbf{Kata Kunci:} \textit{AIOps}, \textit{root cause analysis},

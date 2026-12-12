@@ -217,8 +217,8 @@ Berdasarkan Tabel~\ref{tab:bab2-alternatif-penalaran}, ADMA menggabungkan ketiga
 mencobanya satu per satu. Jalur utama adalah \textit{pipeline} berbasis bukti yang memilih
 alat secara terbatas, lalu meningkat ke agen \textit{tool-use} hanya ketika bukti belum cukup.
 LLM \textit{single-shot} dan aturan statis menjadi cadangan bila jalur utama gagal. Model yang
-digunakan adalah DeepSeek V4.1 Flash (\texttt{deepseek-v4.1-flash-1017}) melalui API
-DeepSeek.
+digunakan pada evaluasi adalah Claude Sonnet 5.5 (\texttt{claude-sonnet-5-5}) dari Anthropic,
+yang dipanggil melalui Claude Code CLI.
 
 \subsection{Halusinasi dan Validasi Klaim}
 \label{sec:bab2-halusinasi}
@@ -326,8 +326,7 @@ pembaruan ke \textit{dashboard} React melalui SignalR.
 \subsection{Metrik Evaluasi}
 \label{sec:bab2-metrik}
 
-Metrik berikut dikelompokkan menurut rumusan masalah yang dijawabnya, ditambah keandalan
-pelaporan dan statistik umum.
+Metrik berikut dikelompokkan menurut rumusan masalah yang dijawabnya, ditambah statistik umum.
 
 \textbf{Metrik deteksi.} Survei AIOps menilai deteksi dari proporsi anomali yang berhasil
 dikenali~\cite{notaro2021survey}. Karena anomali dibangkitkan melalui injeksi terkontrol,
@@ -337,15 +336,7 @@ dikenali~\cite{notaro2021survey}. Karena anomali dibangkitkan melalui injeksi te
   \label{eq:bab2-dr}
 \end{equation}
 dengan $N_{\mathrm{injeksi}}$ adalah jumlah gangguan yang diinjeksikan dan
-$N_{\mathrm{terdeteksi}}$ adalah jumlah yang menghasilkan insiden. Insiden palsu memperburuk
-\textit{alert fatigue}~\cite{voutsas2024mitigating}, sehingga jumlahnya diukur selama periode
-normal tanpa injeksi pada Persamaan~\ref{eq:bab2-fph}.
-\begin{equation}
-  \mathit{FPH} = \frac{N_{\mathrm{palsu}}}{D_{\mathrm{normal}}}
-  \label{eq:bab2-fph}
-\end{equation}
-dengan $N_{\mathrm{palsu}}$ adalah jumlah insiden selama periode normal dan
-$D_{\mathrm{normal}}$ adalah durasinya dalam jam. Kecepatan deteksi diukur dari selang waktu
+$N_{\mathrm{terdeteksi}}$ adalah jumlah yang menghasilkan insiden. Kecepatan deteksi diukur dari selang waktu
 awal gangguan sampai gangguan diketahui~\cite{chen2020towards}, seperti pada
 Persamaan~\ref{eq:bab2-ttd} dan reratanya pada Persamaan~\ref{eq:bab2-mttd}.
 \begin{equation}
@@ -368,14 +359,9 @@ ADMA menghasilkan satu akar masalah per insiden, sehingga dipakai akurasi pering
 \end{equation}
 dengan $N_{\mathrm{benar}}$ adalah jumlah diagnosis yang akar masalah dan komponennya sesuai
 \textit{ground truth} menurut rubrik pada Subbab~\ref{sec:bab3-rancangan-evaluasi}. Biaya LLM
-sebanding dengan jumlah \textit{token}~\cite{zhang2025aiops}, sehingga manfaat penyaringan awal
-alat diukur dengan rasio penghematan \textit{token} pada Persamaan~\ref{eq:bab2-rht}.
-\begin{equation}
-  \mathit{RHT} = \frac{T_{\mathrm{tanpa}} - T_{\mathrm{dengan}}}{T_{\mathrm{tanpa}}} \times 100\%
-  \label{eq:bab2-rht}
-\end{equation}
-dengan $T_{\mathrm{tanpa}}$ dan $T_{\mathrm{dengan}}$ adalah rerata \textit{token} per insiden
-tanpa dan dengan penyaringan awal. Waktu diagnosis (TDG) dilaporkan sebagai rerata dan
+sebanding dengan jumlah \textit{token}~\cite{zhang2025aiops}, sehingga konsumsi
+\textit{token} dihitung per insiden sebagai jumlah \textit{token} masukan dan keluaran dari
+seluruh panggilan LLM pada insiden tersebut. Waktu diagnosis (TDG) dilaporkan sebagai rerata dan
 simpangan baku, dan \textit{validity score} (Persamaan~\ref{eq:bab2-validity}) dicatat untuk
 setiap diagnosis.
 
@@ -433,16 +419,6 @@ berakar cacat kode dan bukan cacat kode, $N_{\mathrm{MR\ layak}}$ adalah MR yang
 layak oleh peninjau, dan $N_{\mathrm{tanpa\ MR}}$ adalah skenario non-kode yang tidak
 menghasilkan MR.
 
-\textbf{Metrik keandalan pelaporan.} NATS Core tidak menjamin pesan
-sampai~\cite{natscore}, sehingga keandalan pelaporan diukur dengan \textit{message delivery
-ratio} pada Persamaan~\ref{eq:bab2-mdr}.
-\begin{equation}
-  \mathit{MDR} = \frac{N_{\mathrm{tersimpan}}}{N_{\mathrm{dikirim}}} \times 100\%
-  \label{eq:bab2-mdr}
-\end{equation}
-dengan $N_{\mathrm{tersimpan}}$ adalah laporan yang tersimpan tepat satu kali di basis data
-dari $N_{\mathrm{dikirim}}$ laporan penting yang dibuat agen.
-
 \textbf{Statistik umum.} Hasil waktu dan sumber daya dari skenario yang diulang dilaporkan
 sebagai rerata sampel pada Persamaan~\ref{eq:bab2-rerata} dan simpangan baku sampel pada
 Persamaan~\ref{eq:bab2-simpangan-baku}~\cite{montgomery2018applied}.
@@ -474,7 +450,7 @@ Eadro menggabungkan \textit{trace}, log,
 dan metrik dalam satu model~\cite{lee2023eadro}. Kelompok lain memanfaatkan LLM untuk log, misalnya
 LogPrompt~\cite{liu2024logprompt}. Sebagian besar pendekatan ini membutuhkan data latih atau
 \textit{trace}, dievaluasi dengan F1 pada set data publik, dan berhenti pada deteksi. ADMA
-memakai deteksi berbasis aturan yang ringan dan mengukurnya dengan DR, MTTD, dan FPH.
+memakai deteksi berbasis aturan yang ringan dan mengukurnya dengan DR dan MTTD.
 
 \subsection{\textit{Root Cause Analysis} Berbasis LLM dan Agen}
 \label{sec:bab2-terkait-rca}
@@ -505,7 +481,7 @@ tambahan~\cite{xia2023automated}. Agentless mencapai 32,00\% masalah
 terselesaikan pada SWE-bench Lite dengan biaya rendah~\cite{xia2025demystifying}, dan kajian
 sistematis merangkum 189 makalah APR berbasis LLM~\cite{zhang2026systematic}. Penelitian ini
 hampir seluruhnya berangkat dari laporan masalah atau \textit{test} yang gagal, bukan dari
-jejak \textit{error} pada log produksi.
+\textit{stack trace} pada log produksi.
 
 \subsection{Perbandingan Penelitian dan \textit{Research Gap}}
 \label{sec:bab2-perbandingan-gap}
@@ -537,7 +513,7 @@ perbaikan kode tidak dipicu insiden operasional. Evaluasinya juga dilakukan pada
   MA-RCA~\cite{fu2025leveraging} & Multi-agen dengan validasi hipotesis & F1 95,2\% pada Nezha & Tanpa eksekusi aksi \\
   KubFlow~\cite{ekanayaka2023kubflow} & CI/CD dan orkestrasi Kubernetes & Penerapan sistem & Pemulihan tidak berbasis diagnosis \\
   Agentless~\cite{xia2025demystifying} & Lokalisasi, perbaikan, validasi \textit{patch} & 32,00\% pada SWE-bench Lite & Bukan dari insiden operasional \\
-  Penelitian ini & Deteksi berbasis aturan, RCA berbasis bukti, gerbang risiko, Code Fix Agent & Injeksi gangguan I1 sampai I12 pada Bab~\ref{chap:bab4} & Satu \textit{host}, satu \textit{provider} LLM, bukan produksi \\
+  Penelitian ini & Deteksi berbasis aturan, RCA berbasis bukti, gerbang risiko, Code Fix Agent & Injeksi gangguan I1 sampai I10 pada Bab~\ref{chap:bab4} & Satu \textit{host}, satu \textit{provider} LLM, bukan produksi \\
 \end{longtblr}
 
 Berdasarkan Tabel~\ref{tab:bab2-perbandingan-penelitian}, celah yang dijawab proyek akhir
