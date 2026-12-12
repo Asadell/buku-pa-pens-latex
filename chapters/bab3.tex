@@ -448,10 +448,12 @@ Tabel~\ref{tab:bab3-aturan-gerbang} merinci aturan yang digunakan.
 }
   Aturan & Akibat \\
   Jenis aksi tidak dikenal & Risiko minimal MEDIUM, tidak pernah dieksekusi otomatis \\
+  Teks aksi diawali kata kerja investigasi, misalnya ``Periksa'' atau ``Telusuri'' & Diperlakukan sebagai jenis aksi tidak dikenal walaupun jenis aksinya terisi \\
   Aksi \texttt{pause} & Risiko minimal MEDIUM \\
   Label \texttt{adma.action.restart=approval} & Risiko minimal MEDIUM \\
   Label \texttt{adma.action.restart=forbidden} & Risiko menjadi HIGH \\
-  Syarat LOW otomatis & Target pasti, kategori bukan \textit{healthy} atau \textit{unknown}, diagnosis bukan \textit{fallback} atau gagal, dan untuk sumber \texttt{pipeline} nilai $V$ minimal 0,7; bila salah satu tidak terpenuhi, risiko naik menjadi MEDIUM \\
+  Kategori \texttt{dependency\_failure} & Aksi selain \texttt{start} pada komponen korban naik menjadi MEDIUM \\
+  Syarat LOW otomatis & Target pasti dan merupakan komponen yang terdampak insiden, kategori bukan \textit{healthy} atau \textit{unknown}, diagnosis bukan \textit{fallback} atau gagal, dan untuk sumber \texttt{pipeline} nilai $V$ minimal 0,7; bila salah satu tidak terpenuhi, risiko naik menjadi MEDIUM \\
   Keputusan LOW & \texttt{QUEUE\_AUTO\_EXEC}: status PENDING dan diambil Scanner \\
   Keputusan MEDIUM & \texttt{NOTIFY\_AND\_WAIT}: status PENDING dengan batas 30 menit menunggu persetujuan \\
   Keputusan HIGH & \texttt{BLOCK\_AND\_ESCALATE}: status BLOCKED\_HIGH\_RISK, tidak dieksekusi \\

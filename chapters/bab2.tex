@@ -374,8 +374,8 @@ diagnosis insiden.
   \end{tblr}
 \end{table}
 
-Berdasarkan Tabel~\ref{tab:bab2-alternatif-penalaran}, ADMA menggabungkan ketiganya secara
-berjenjang. Jalur utama adalah \textit{pipeline} berbasis bukti yang memilih alat secara
+Berdasarkan Tabel~\ref{tab:bab2-alternatif-penalaran}, ADMA menggabungkan ketiganya dan
+mencobanya satu per satu. Jalur utama adalah \textit{pipeline} berbasis bukti yang memilih alat secara
 terbatas, lalu meningkat ke agen \textit{tool-use} yang lebih bebas hanya ketika bukti belum
 cukup. LLM \textit{single-shot} dan aturan statis digunakan sebagai cadangan agar insiden tetap
 memperoleh diagnosis ketika jalur utama gagal. Rincian tahapan ini dijelaskan pada
@@ -389,11 +389,11 @@ kembali ke model sampai diagnosis selesai.
 \subsection{Halusinasi, \textit{Grounding}, dan Validasi Klaim}
 \label{sec:bab2-halusinasi}
 
-Halusinasi adalah keluaran model yang terdengar meyakinkan tetapi tidak setia pada sumber
-atau tidak sesuai fakta~\cite{ji2023survey}. Halusinasi dibedakan menjadi intrinsik, yaitu
+Halusinasi adalah keluaran model yang terdengar meyakinkan tetapi tidak sesuai dengan
+sumber atau fakta~\cite{ji2023survey}. Halusinasi dibedakan menjadi intrinsik, yaitu
 keluaran yang bertentangan dengan masukan, dan ekstrinsik, yaitu keluaran yang tidak dapat
 diverifikasi dari masukan~\cite{ji2023survey}. Survei halusinasi khusus LLM menambahkan
-pembagian berdasarkan fakta dan kesetiaan terhadap konteks, dan menyebut bahwa penyebabnya
+pembagian berdasarkan kesesuaian dengan fakta dan kesesuaian dengan konteks, dan menyebut bahwa penyebabnya
 dapat berasal dari data, pelatihan, maupun proses inferensi~\cite{huang2025survey}. Survei
 lain membedakan konflik terhadap masukan, konflik terhadap konteks yang dihasilkan model
 sendiri, dan konflik terhadap pengetahuan dunia~\cite{zhang2025siren}. Survei terbaru
@@ -502,8 +502,8 @@ rinci setiap modul disajikan pada Bab~\ref{chap:bab3}.
 Tahap \textit{Plan} dan \textit{Execute} tidak harus sepenuhnya otomatis. \textit{Human-in-the-loop}
 adalah pendekatan yang melibatkan manusia dalam proses sistem \textit{machine learning}, dengan
 tingkat kendali yang berbeda-beda antara manusia dan mesin~\cite{mosqueirarey2023human}.
-Survei lain menunjukkan bahwa intervensi manusia pada titik yang tepat meningkatkan kualitas
-dan keandalan keluaran sistem~\cite{wu2022survey}. ADMA menerapkan prinsip ini berdasarkan
+Survei lain menunjukkan bahwa intervensi manusia pada titik yang tepat membuat hasil sistem
+lebih akurat dan lebih dapat dipercaya~\cite{wu2022survey}. ADMA menerapkan prinsip ini berdasarkan
 tingkat risiko aksi. Aksi berisiko rendah yang didasari diagnosis tervalidasi dieksekusi
 otomatis, aksi berisiko sedang menunggu persetujuan operator, dan aksi berisiko tinggi
 diblokir. Literatur yang ditinjau membahas \textit{human-in-the-loop} secara umum,
@@ -517,8 +517,8 @@ risiko ADMA dan pengujiannya karena itu menjadi salah satu kontribusi proyek akh
 \textit{Automated Program Repair} (APR) adalah teknik untuk menghasilkan \textit{patch} yang
 memperbaiki cacat program secara otomatis. Alur APR umumnya terdiri atas lokalisasi cacat (\textit{fault localization}),
 pembuatan \textit{patch}, dan validasi \textit{patch}~\cite{zhang2024survey}. Studi awal yang
-menerapkan LLM pralatih secara langsung untuk APR menunjukkan bahwa model dapat memperbaiki
-cacat tanpa data pelatihan khusus perbaikan~\cite{xia2023automated}. Studi lain menemukan
+menerapkan LLM secara langsung untuk APR menunjukkan bahwa model dapat memperbaiki
+cacat tanpa pelatihan tambahan~\cite{xia2023automated}. Studi lain menemukan
 bahwa kode buatan LLM memiliki pola kesalahan yang mirip dengan kode buatan manusia sehingga
 dapat diperbaiki dengan teknik APR~\cite{fan2023automated}. Kajian sistematis terbaru
 mencatat bahwa strategi APR berbasis LLM berkembang dari \textit{prompting} sederhana menuju
@@ -952,8 +952,8 @@ samping \textit{autonomous recovery rate} dan MTTR.
 \label{sec:bab2-terkait-kode}
 
 Penelitian perbaikan kode berbasis LLM berkembang pesat. Xia dkk. menunjukkan bahwa LLM
-pralatih dapat langsung dipakai untuk APR pada beberapa bahasa pemrograman tanpa data
-pelatihan perbaikan~\cite{xia2023automated}. Fan dkk. menemukan bahwa kesalahan kode buatan
+dapat langsung dipakai untuk APR pada beberapa bahasa pemrograman tanpa pelatihan
+tambahan~\cite{xia2023automated}. Fan dkk. menemukan bahwa kesalahan kode buatan
 LLM mirip dengan kesalahan manusia sehingga teknik APR dapat
 memperbaikinya~\cite{fan2023automated}. Agentless menunjukkan bahwa alur sederhana berupa
 lokalisasi, perbaikan, dan validasi \textit{patch} mencapai 32,00\% masalah terselesaikan pada
