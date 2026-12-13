@@ -35,17 +35,19 @@ perubahan versi juga menjadi kemungkinan penyebab gangguan. Server FoodLAB sudah
 Grafana dan Loki, tetapi keduanya hanya menyediakan data untuk dibaca~\cite{usman2022survey}.
 Penafsiran data, penentuan akar masalah, dan pemulihan tetap dikerjakan operator.
 
-Alur penanganan insiden yang berlaku saat ini disusun dari catatan operasi FoodLAB dan
-pengalaman penulis sebagai DevOps tim. Kotak bergaris putus-putus menandai titik
-keterlambatan yang masing-masing dikaitkan dengan satu rumusan masalah.
-Gambar~\ref{fig:bab2-alur-insiden-manual} menggambarkan alur tersebut dan memperlihatkan
-bahwa setiap tahap bergantung pada kehadiran dan pengalaman orang.
+Alur penanganan insiden yang berlaku saat ini disusun dari catatan operasi FoodLAB dan pengalaman penulis sebagai DevOps tim. Setiap tahap pada alur ini, mulai dari
+mengetahui adanya gangguan sampai memulihkannya, dikerjakan oleh operator secara manual,
+sehingga perpindahan dari satu tahap ke tahap berikutnya menunggu operator yang bertugas.
 
-\nopagebreak
+\SiapGambar[6]{\FigW{0.85}{0.85}\textwidth}{assets/bab2/alur-insiden-manual.png}
+Kotak bergaris putus-putus menandai titik keterlambatan yang masing-masing dikaitkan dengan
+satu rumusan masalah. Gambar~\ref{fig:bab2-alur-insiden-manual} menggambarkan alur tersebut
+dan memperlihatkan bahwa setiap tahap bergantung pada kehadiran dan pengalaman orang.
+
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\FigW{1}{0.85}\textwidth]{assets/bab2/alur-insiden-manual.png}
+  \includegraphics[width=\SiapLebar]{assets/bab2/alur-insiden-manual.png}
   \caption{Alur penanganan insiden \textit{backend} FoodLAB secara manual}
   \label{fig:bab2-alur-insiden-manual}
 \end{figure}
@@ -94,8 +96,9 @@ kode dalam bentuk \textit{merge request} (MR) yang dapat langsung ditinjau.
 Teori penunjang berikut menjadi dasar setiap komponen ADMA. Pembahasan dimulai dari
 pemantauan sistem dan sumber telemetri \textit{container}, lalu kecerdasan buatan untuk
 operasi, LLM dan risikonya, pemulihan otomatis, perbaikan program otomatis, serta sistem
-pesan (\textit{messaging}). Bagian ini ditutup dengan metrik yang dipakai untuk mengukur
-keberhasilan ADMA pada Bab~\ref{chap:bab4}.
+pesan (\textit{messaging}). Setelah itu dibahas injeksi gangguan sebagai dasar cara menguji
+ADMA, dan bagian ini ditutup dengan metrik yang dipakai untuk mengukur keberhasilan ADMA pada
+Bab~\ref{chap:bab4}.
 
 \subsection{\textit{Observability} dan Manajemen Insiden}
 \label{sec:bab2-observability}
@@ -126,19 +129,39 @@ Docker Engine menyediakan API untuk membaca status, statistik, dan log \textit{c
 serta menjalankan aksi seperti \textit{start}, \textit{restart}, dan
 \textit{pause}~\cite{dockerdocs}. Docker juga memancarkan peristiwa seperti \texttt{die},
 \texttt{oom}, dan \texttt{health\_status}, sehingga gangguan dapat diketahui tanpa menunggu
-siklus pemeriksaan berikutnya. Mekanisme pemulihan bawaannya terbatas.
-\textit{Restart policy} tidak membedakan penyebab kegagalan, dan status
-\texttt{HEALTHCHECK} hanya mencerminkan hal yang diperiksa. Hubungan
-antar-\textit{container} dibaca dari metadata Docker Compose seperti
-\texttt{depends\_on}~\cite{dockerdocs}.
+siklus pemeriksaan berikutnya. Aliran peristiwa ini dapat dibaca melalui perintah
+\texttt{docker system events} maupun Docker Engine API~\cite{dockerevents}. API yang sama juga
+menyediakan status, pemakaian sumber daya, dan log setiap \textit{container}~\cite{dockerengineapi}.
 
-Basis data PostgreSQL menyediakan \texttt{pg\_stat\_activity} yang menampilkan
-\textit{query} yang sedang berjalan beserta lamanya. Data ini cukup
-ringan untuk dibaca berkala pada tahap deteksi. Ekstensi \texttt{pg\_stat\_statements}
-mencatat statistik kumulatif per bentuk \textit{query}~\cite{pgdocs}, sehingga
+Kemampuan Docker untuk memulihkan \textit{container} sendiri terbatas. Docker menyediakan aturan
+\textit{restart} (\textit{restart policy}) dengan empat pilihan, yaitu \texttt{no},
+\texttt{on-failure}, \texttt{always}, dan \texttt{unless-stopped}~\cite{dockerrestart}. Aturan
+ini hanya bekerja ketika aplikasi di dalam \textit{container} berhenti sendiri, misalnya karena
+\textit{crash}. Bila \textit{container} dihentikan secara manual, aturan \textit{restart} tidak
+dijalankan sampai \textit{container} tersebut dinyalakan lagi~\cite{dockerrestart}. Docker juga
+dapat memeriksa kesehatan aplikasi dengan instruksi \texttt{HEALTHCHECK}, yaitu perintah
+pemeriksaan yang dijalankan secara berkala. Bila pemeriksaan gagal beberapa kali berturut-turut,
+\textit{container} ditandai \texttt{unhealthy}~\cite{dockerfileref}. Namun, pada Docker tanpa
+orkestrator, tanda \texttt{unhealthy} hanya berupa label dan tidak membuat \textit{container}
+dinyalakan ulang. Akibatnya, ada dua jenis gangguan yang tidak dipulihkan Docker sendiri.
+Pertama, layanan yang dihentikan dengan perintah \texttt{docker stop}. Kedua, proses latar
+(\textit{background worker}) yang berhenti, sementara aplikasi utamanya masih hidup. Status sehat
+dari \texttt{HEALTHCHECK} juga hanya berarti hal yang diperiksa berjalan baik, belum tentu seluruh
+aplikasi sehat. Hubungan antar-\textit{container}, misalnya API yang bergantung pada basis data,
+dibaca dari definisi layanan Docker Compose seperti \texttt{depends\_on}~\cite{dockercomposeservices}.
+
+PostgreSQL mencatat aktivitas servernya dalam bentuk statistik yang dapat dibaca kapan
+saja~\cite{pgmonitoringstats}. Salah satunya adalah tampilan \texttt{pg\_stat\_activity} yang
+memperlihatkan setiap koneksi yang terbuka, \textit{query} yang sedang dijalankan, dan apakah
+\textit{query} tersebut sedang menunggu~\cite{pgmonitoringstats}. Data ini ringan, sehingga dapat
+dibaca berkala pada tahap deteksi. Ekstensi \texttt{pg\_stat\_statements}
+mencatat statistik kumulatif per bentuk \textit{query}~\cite{pgstatstatements}, sehingga
 lebih tepat dipakai sebagai alat investigasi. Agen ADMA sendiri dipasang sebagai layanan
 systemd di \textit{host}, bukan sebagai \textit{container}, dengan \texttt{WatchdogSec} agar
-agen yang macet dijalankan ulang~\cite{systemdservice}.
+agen yang macet dijalankan ulang~\cite{systemdservice}. Layanan bertipe \texttt{notify} memberi kabar kepada systemd ketika sudah siap bekerja, lalu
+terus mengirim kabar ``masih hidup'' secara berkala~\cite{systemdsdnotify}. Bila kabar tersebut
+berhenti lebih lama dari batas \texttt{WatchdogSec}, systemd menganggap layanan macet dan
+menyalakannya ulang~\cite{systemdsdnotify}.
 
 \subsection{AIOps, Deteksi Anomali, dan \textit{Root Cause Analysis}}
 \label{sec:bab2-aiops}
@@ -150,11 +173,16 @@ atau RCA, dan mitigasi~\cite{notaro2021survey}. ADMA mencakup tiga tugas terakhi
 
 Deteksi anomali dapat dilakukan dengan tiga pendekatan. Pendekatan berbasis aturan
 menggunakan ambang batas (\textit{threshold}) dan pola yang ditetapkan. Pendekatan berbasis
-\textit{machine learning} mempelajari pola normal dari data, misalnya \textit{isolation
-forest} pada metrik \textit{container}~\cite{zou2022docker}. Pendekatan berbasis LLM membaca
-log secara langsung dan dapat menjelaskan alasannya~\cite{liu2024logprompt}.
-Tabel~\ref{tab:bab2-alternatif-deteksi} membandingkan ketiganya untuk agen yang berjalan di
-\textit{host} produksi.
+\textit{machine learning} mempelajari pola normal dari data, misalnya \textit{isolation forest} pada metrik \textit{container}~\cite{zou2022docker}. Model seperti
+ini perlu dilatih lebih dulu dengan data ketika sistem berjalan normal~\cite{he2022survey}.
+Akibatnya, model perlu dilatih ulang ketika pola pemakaian berubah, misalnya setelah fitur
+baru dirilis, tetapi model ini dapat mengenali pola tidak wajar yang belum pernah ditulis
+sebagai aturan.
+
+\SiapTabel[8]
+Pendekatan berbasis LLM membaca log secara langsung dan dapat menjelaskan
+alasannya~\cite{liu2024logprompt}. Tabel~\ref{tab:bab2-alternatif-deteksi} membandingkan
+ketiganya untuk agen yang berjalan di \textit{host} produksi.
 
 \begin{longtblr}[
   caption = {Perbandingan pendekatan deteksi anomali untuk agen di \textit{host}},
@@ -220,6 +248,21 @@ LLM \textit{single-shot} dan aturan statis menjadi cadangan bila jalur utama gag
 digunakan pada evaluasi adalah Claude Sonnet 5.5 (\texttt{claude-sonnet-5-5}) dari Anthropic,
 yang dipanggil melalui Claude Code CLI.
 
+Secara umum, agen berbasis LLM terdiri atas tiga bagian. LLM berperan sebagai otak, bagian
+persepsi menerima informasi dari lingkungan, dan bagian aksi menjalankan
+keputusan~\cite{xi2025rise}. Kemampuan agen menggunakan alat bantu, misalnya membaca log atau
+memeriksa status \textit{container}, dipelajari dalam bidang \textit{tool
+learning}~\cite{qin2025tool}. Prosesnya terdiri atas empat langkah, yaitu merencanakan tugas,
+memilih alat, menjalankan alat dengan masukan yang tepat, lalu menyusun jawaban dari hasil
+alat~\cite{qu2025tool}. Pada Claude, setiap alat dijelaskan kepada model dengan nama, keterangan,
+dan format masukannya. Model lalu membalas dengan permintaan untuk menjalankan alat tertentu
+beserta masukannya~\cite{anthropictooluse}. Aplikasi yang menjalankan alat tersebut, kemudian
+mengirim hasilnya kembali kepada model~\cite{anthropictooluse}. Bila alat yang tersedia terlalu
+banyak, model lebih sulit memilih alat yang tepat. Karena itu, sebagian pendekatan menyaring
+daftar alat lebih dulu sebelum model memilih~\cite{qu2025tool}. Pre-Filter pada ADMA menjalankan
+peran penyaring ini, sehingga LLM hanya ditawari alat yang sesuai dengan jenis gangguan dan
+komponen yang bermasalah.
+
 \subsection{Halusinasi dan Validasi Klaim}
 \label{sec:bab2-halusinasi}
 
@@ -245,6 +288,16 @@ $N_{\mathrm{klaim}}$ adalah jumlah seluruh klaim. Diagnosis tanpa klaim diberi n
 0,5. Nilai $V$ mengukur seberapa jauh klaim bersandar pada bukti, bukan apakah diagnosis
 benar, sehingga pada evaluasi $V$ dianalisis terhadap \textit{ground truth}.
 
+Halusinasi juga dapat dibedakan menurut hal yang dilanggarnya. Keluaran model dapat
+bertentangan dengan data yang diberikan, bertentangan dengan jawaban model sendiri sebelumnya,
+atau bertentangan dengan fakta umum~\cite{zhang2025siren}. Validasi klaim ADMA menyasar jenis
+pertama, karena setiap klaim dicocokkan dengan hasil alat yang diberikan kepada model. Cara lain
+untuk mendeteksi halusinasi adalah menanyakan hal yang sama beberapa kali kepada model, lalu
+membandingkan makna jawabannya~\cite{farquhar2024detecting}. Bila maknanya berubah-ubah,
+kemungkinan besar model sedang mengarang jawaban~\cite{farquhar2024detecting}. ADMA tidak
+menggunakan cara ini, karena setiap diagnosis harus diulang beberapa kali sehingga biaya
+\textit{token} dan waktu diagnosis berlipat.
+
 \subsection{Keamanan Sistem Berbasis LLM dan Identitas Agen}
 \label{sec:bab2-keamanan}
 
@@ -253,7 +306,8 @@ Aplikasi yang memasukkan data eksternal ke dalam \textit{prompt} rentan terhadap
 dibaca model~\cite{greshake2023not}. ADMA mengirim potongan log ke LLM, sehingga teks dari
 permintaan pengguna yang tercatat di log dapat menjadi saluran serangan. Mitigasi yang
 dianjurkan meliputi pemisahan data dari instruksi, pembersihan masukan, dan pembatasan
-kewenangan~\cite{yao2024survey}. ADMA menyamarkan rahasia sebelum log dikirim, membungkus
+kewenangan~\cite{yao2024survey}. Selain itu, log yang dikirim ke penyedia LLM dapat bocor atau tersimpan di luar kendali
+pemilik data~\cite{das2025security}. ADMA menyamarkan rahasia sebelum log dikirim, membungkus
 bukti dengan pembatas khusus, dan menetapkan tingkat risiko aksi dengan kode program. Prinsip
 yang mendasarinya adalah \textit{least privilege} dan \textit{defense in
 depth}~\cite{saltzer1975protection}. Identitas agen dibuktikan dengan tanda tangan digital
@@ -265,16 +319,21 @@ pesan yang tertangkap tidak dapat dikirim ulang.
 
 \textit{Self-healing} adalah kemampuan sistem untuk mendeteksi, mendiagnosis, dan memulihkan
 kegagalannya sendiri~\cite{johnphill2023selfhealing}. Kemampuan ini merupakan salah satu sifat
-sistem \textit{self-adaptive}~\cite{wong2022selfadaptive}. Model rujukannya adalah lingkar
+sistem \textit{self-adaptive}~\cite{wong2022selfadaptive}. Sistem seperti ini dapat
+menyesuaikan perilakunya sendiri ketika keadaan di sekitarnya berubah, tanpa harus menunggu
+manusia. Pada ADMA, perubahan yang dimaksud adalah gangguan pada \textit{container} yang
+dipantau.
+
+\SiapGambar[7]{\FigW{0.5}{0.6}\textwidth}{assets/bab2/mape-k.png}
+Model rujukannya adalah lingkar
 kendali MAPE-K (\textit{Monitor}, \textit{Analyze}, \textit{Plan}, \textit{Execute} di atas
 \textit{Knowledge} bersama)~\cite{kephart2003vision}. Gambar~\ref{fig:bab2-mape-k}
 menunjukkan struktur lingkar kendali ini.
 
-\nopagebreak
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\FigW{0.6}{0.6}\textwidth]{assets/bab2/mape-k.png}
+  \includegraphics[width=\SiapLebar]{assets/bab2/mape-k.png}
   \caption[Lingkar kendali MAPE-K]{Lingkar kendali MAPE-K, diadaptasi dari~\cite{kephart2003vision}}
   \label{fig:bab2-mape-k}
 \end{figure}
@@ -289,6 +348,16 @@ sistem lebih akurat dan lebih dapat dipercaya~\cite{wu2022survey}. ADMA menerapk
 berdasarkan risiko: aksi berisiko rendah dieksekusi otomatis, aksi berisiko sedang menunggu
 persetujuan operator, dan aksi berisiko tinggi diblokir.
 
+Penelitian tentang penggunaan \textit{machine learning} pada sistem yang dapat menyesuaikan
+diri (\textit{self-adaptive}) memetakan penerapannya pada setiap tahap
+MAPE-K~\cite{gheibi2020applying}. ADMA menempatkan LLM pada tahap analisis dan perencanaan saja,
+sedangkan tahap eksekusi tetap dikendalikan aturan yang ditulis dalam kode program. Pembagian ini
+dibutuhkan karena pemulihan otomatis tidak selalu sederhana. Kubernetes yang sudah memiliki
+pemulihan bawaan pun masih membutuhkan pengendali tambahan agar aplikasi yang menyimpan data
+(\textit{stateful}) dapat pulih dengan benar~\cite{vayghan2021kubernetes}. Server FoodLAB tidak
+memakai orkestrator seperti Kubernetes, sehingga keputusan pemulihan harus diambil oleh agen
+dengan batasan yang jelas.
+
 \subsection{Perbaikan Program Otomatis Berbasis LLM}
 \label{sec:bab2-apr}
 
@@ -299,29 +368,84 @@ memperbaiki cacat program secara otomatis. Alurnya terdiri atas lokalisasi cacat
 pelatihan tambahan~\cite{xia2023automated}, dan strateginya berkembang menuju agen yang dapat
 menelusuri repositori. Namun, pendekatan Agentless yang sederhana
 mampu menyaingi agen yang lebih kompleks dengan biaya rendah~\cite{xia2025demystifying},
-sehingga ADMA membatasi jumlah langkah dan alat agen perbaikan kode. Kebenaran dan keamanan
+sehingga ADMA membatasi jumlah langkah dan alat agen perbaikan kode. Kode yang ditulis
+LLM sendiri juga dapat mengandung kesalahan yang mirip kesalahan pemrogram manusia, dan teknik APR
+yang ada hanya mampu memperbaiki sebagian kesalahan tersebut~\cite{fan2023automated}. Kebenaran dan keamanan
 kode hasil model masih menjadi tantangan~\cite{hou2024large}. Karena itu perubahan diajukan
 sebagai \textit{merge request} pada GitLab dan baru digabungkan setelah ditinjau pengembang.
 
 \subsection{Komunikasi Pesan dan Teknologi Implementasi}
 \label{sec:bab2-pesan}
 
-Agen ADMA dan \textit{control plane} berkomunikasi melalui \textit{message broker} NATS,
-yang menyediakan \textit{publish-subscribe} berbasis \textit{subject} dan
-\textit{request-reply} secara bawaan. NATS Core bersifat \textit{at-most-once}, yaitu pesan
-dapat hilang bila penerima tidak terhubung~\cite{natsdocs}. Pengiriman \textit{at-least-once} yang
-digabungkan dengan pemrosesan idempoten menghasilkan efek
-\textit{exactly-once}~\cite{kleppmann2017designing}. ADMA mencapainya dengan pola
-\textit{transactional outbox}~\cite{richardson2018microservices}: laporan dikirim sebagai
-\textit{request}, dan bila balasan tidak datang, laporan disimpan di disk lalu dikirim ulang
-sampai \textit{control plane} membalas bahwa data sudah tersimpan.
-Duplikasi dicegah dengan \textit{header} \texttt{Nats-Msg-Id}~\cite{natsdocs}. Agen hanya
-membuka koneksi keluar, sehingga tidak ada \textit{port} agen yang dapat dihubungi dari luar.
+Agen ADMA dan \textit{control plane} berkomunikasi melalui \textit{message broker} NATS, yaitu
+perantara yang meneruskan pesan dari pengirim ke penerima berdasarkan nama topik
+(\textit{subject})~\cite{natscore}. NATS Core bersifat \textit{at-most-once}, artinya pesan
+dikirim paling banyak satu kali dan dapat hilang bila penerima sedang tidak
+terhubung~\cite{natscore}. Untuk laporan penting seperti insiden, pesan yang hilang tidak dapat
+diterima. Cara umum untuk mengatasinya adalah mengirim ulang pesan sampai diterima, lalu membuat
+penerima mengabaikan pesan yang sudah pernah diproses, sehingga hasil akhirnya setara dengan
+pesan yang sampai tepat satu kali~\cite{kleppmann2017designing}. ADMA menerapkannya dengan pola
+\textit{outbox}~\cite{richardson2018microservices}. Laporan dikirim sambil menunggu balasan, dan
+bila balasan tidak datang, laporan disimpan di disk lalu dikirim ulang sampai \textit{control
+plane} membalas bahwa data sudah tersimpan. Setiap laporan diberi ID unik pada \textit{header}
+\texttt{Nats-Msg-Id}, lalu ADMA Core API mengabaikan laporan yang ID-nya sudah pernah diproses.
+Dengan cara ini, laporan yang terkirim dua kali tidak tersimpan dua kali. Agen hanya membuka
+koneksi keluar, sehingga tidak ada \textit{port} agen yang dapat dihubungi dari luar.
+
+Cara mengirim sambil menunggu balasan ini disebut pola \textit{request-reply}. Pengirim
+menunggu balasan dari penerima dalam batas waktu tertentu, mirip dengan menunggu tanda
+terima~\cite{natsreqreply}. NATS Core sendiri tidak menyimpan pesan, dan penyimpanan pesan baru
+tersedia bila fitur JetStream diaktifkan~\cite{natsstreams}. ADMA tidak mengaktifkan JetStream,
+karena pesan yang belum terkirim sudah disimpan oleh \textit{outbox} di sisi agen. NATS
+dipilih karena ringan dan sudah menyediakan \textit{request-reply} tanpa komponen tambahan.
 
 ADMA Agent ditulis dalam Go karena \textit{goroutine} dan \textit{channel} memudahkan banyak
 tugas berjalan bersamaan~\cite{goeffective} dan hasilnya berupa satu \textit{binary}.
-\textit{Control plane} dibangun dengan ASP.NET Core 9, sama dengan FoodLAB v2, dan mengirim
-pembaruan ke \textit{dashboard} React melalui SignalR.
+\textit{Control plane} dibangun dengan ASP.NET Core 9~\cite{aspnetcore}, sama dengan FoodLAB
+v2. Tugas yang berjalan berkala, misalnya memeriksa agen yang tidak aktif dan membatalkan
+kandidat aksi yang kedaluwarsa, dijalankan sebagai \textit{hosted service}, yaitu tugas latar
+yang hidup selama aplikasi berjalan~\cite{aspnethostedservices}. Perubahan data dikirim ke
+\textit{dashboard} React melalui SignalR, sehingga halaman dapat diperbarui tanpa dimuat
+ulang~\cite{signalr}. Data setiap halaman diambil dan disimpan sementara di
+\textit{browser} dengan TanStack Query~\cite{tanstackquery}.
+
+\subsection{Injeksi Gangguan dan \textit{Chaos Engineering}}
+\label{sec:bab2-injeksi}
+
+Injeksi gangguan (\textit{fault injection}) adalah cara menguji keandalan sistem dengan sengaja
+menimbulkan gangguan, lalu mengamati reaksi sistem tersebut~\cite{natella2016assessing}.
+Eksperimen injeksi perlu menentukan tiga hal. Pertama, gangguan apa yang ditimbulkan, di bagian
+mana, dan kapan. Kedua, beban kerja yang berjalan selama percobaan. Ketiga, data apa yang diamati
+dari sistem~\cite{natella2016assessing}. Gangguan dapat ditimbulkan dari luar aplikasi, misalnya
+mematikan proses atau membatasi memori. Gangguan juga dapat ditimbulkan dari dalam kode, misalnya
+dengan menanam kesalahan yang menyerupai kesalahan pemrograman sungguhan~\cite{natella2016assessing}.
+
+\textit{Chaos engineering} menerapkan gagasan yang sama sebagai eksperimen terencana pada sistem
+yang sedang berjalan, dengan tujuan membuktikan bahwa sistem tetap tahan terhadap
+gangguan~\cite{owotogbe2026chaos}. Eksperimen dimulai dengan menentukan kondisi normal sistem
+(\textit{steady state}). Setelah itu, penguji menyusun dugaan tentang perilaku sistem,
+menimbulkan gangguan yang mungkin terjadi di dunia nyata, dan membatasi dampaknya agar tidak
+meluas~\cite{owotogbe2026chaos}. Tabel~\ref{tab:bab2-unsur-injeksi} menunjukkan penerapan unsur
+eksperimen tersebut pada evaluasi ADMA.
+
+\begin{longtblr}[
+  caption = {Unsur eksperimen injeksi gangguan pada evaluasi ADMA},
+  label = {tab:bab2-unsur-injeksi},
+]{colspec = {Q[l,3.2cm] X[l]}, row{1} = {halign=c, valign=m}, rowhead = 1}
+    Unsur & Penerapan pada evaluasi ADMA \\
+    Kondisi normal & Seluruh \textit{container} sehat, dan agen tidak menerima sinyal maupun menjalankan investigasi selama 60 detik \\
+    Jenis gangguan & Sepuluh jenis gangguan, mulai dari layanan dimatikan, dependensi mati, memori habis, kredensial salah, sampai kesalahan kode \\
+    Lokasi dan waktu & Satu \textit{container} FoodLAB v2 per percobaan, ditimbulkan setelah kondisi normal tercapai \\
+    Beban kerja & Transaksi pesanan \textit{dummy} yang berjalan terus selama percobaan \\
+    Data yang diamati & Sinyal anomali, insiden, diagnosis, kandidat aksi, catatan aksi, \textit{merge request}, dan waktu setiap kejadian \\
+    Batas dampak & Hanya server \textit{staging} dengan data \textit{dummy}, dan kondisi normal dipulihkan sebelum percobaan berikutnya \\
+\end{longtblr}
+
+Berdasarkan Tabel~\ref{tab:bab2-unsur-injeksi}, penyebab setiap gangguan pada evaluasi ADMA sudah
+diketahui sejak awal. Penyebab yang sudah diketahui ini disebut \textit{ground truth}. Dengan
+\textit{ground truth}, hasil deteksi dan diagnosis ADMA dapat dinilai benar atau salah secara
+objektif. Penilaian seperti ini sulit dilakukan pada insiden di server produksi, karena
+penyebabnya sering baru diketahui setelah ditelusuri lama dan tidak selalu tercatat.
 
 \subsection{Metrik Evaluasi}
 \label{sec:bab2-metrik}
@@ -444,13 +568,39 @@ dalam satu tabel untuk menunjukkan celah yang belum dijawab dan posisi proyek ak
 \subsection{Deteksi Anomali pada Sistem Berbasis \textit{Container}}
 \label{sec:bab2-terkait-deteksi}
 
-Zou dkk. memantau \textit{container} Docker dengan \textit{isolation forest} berbobot pada
-metrik sumber daya dan menelusuri log untuk mencari penyebab~\cite{zou2022docker}.
-Eadro menggabungkan \textit{trace}, log,
-dan metrik dalam satu model~\cite{lee2023eadro}. Kelompok lain memanfaatkan LLM untuk log, misalnya
-LogPrompt~\cite{liu2024logprompt}. Sebagian besar pendekatan ini membutuhkan data latih atau
-\textit{trace}, dievaluasi dengan F1 pada set data publik, dan berhenti pada deteksi. ADMA
-memakai deteksi berbasis aturan yang ringan dan mengukurnya dengan DR dan MTTD.
+Penelitian deteksi anomali memakai tiga jenis data pemantauan, yaitu metrik, log, dan
+\textit{trace}~\cite{hrusto2025monitoring}. Setiap jenis data membutuhkan cara pengumpulan dan
+biaya pemasangan yang berbeda~\cite{faseeha2025observability}. Zou dkk. memantau
+\textit{container} Docker dengan \textit{isolation forest} berbobot pada metrik sumber daya, lalu
+menelusuri log untuk mencari penyebabnya~\cite{zou2022docker}. Eadro menggabungkan
+\textit{trace}, log, dan metrik dalam satu model~\cite{lee2023eadro}. Raeiszadeh dkk. mendeteksi
+anomali secara waktu nyata dari \textit{distributed tracing} pada aplikasi layanan
+mikro~\cite{raeiszadeh2023real}. Pendekatan berbasis \textit{trace} seperti ini mengharuskan
+setiap layanan dipasangi instrumentasi lebih dahulu.
+
+Pada data log, penggunaan \textit{deep learning} untuk deteksi anomali sudah banyak
+dikaji~\cite{landauer2023deep}. Le dan Zhang menunjukkan bahwa kinerja model tersebut sangat
+dipengaruhi cara memilih data latih, cara mengelompokkan log, dan kotoran pada data, sehingga
+hasil pada set data publik cenderung terlalu optimistis~\cite{le2022log}. Pada metrik yang dicatat
+dari waktu ke waktu, evaluasi terhadap puluhan algoritme deteksi anomali menunjukkan bahwa tidak
+ada satu algoritme yang paling baik untuk semua jenis data~\cite{schmidl2022anomaly}. Model yang lebih baru memperhatikan hubungan antarkomponen
+pada metrik yang banyak sekaligus~\cite{liu2025multivariate}, tetapi tetap harus dilatih dengan
+data normal sistem yang dipantau.
+
+Kelompok penelitian terbaru memanfaatkan LLM untuk membaca log. LogPrompt memakai
+\textit{prompt} tanpa pelatihan tambahan~\cite{liu2024logprompt}. LLMeLog meminta LLM menambahkan
+penjelasan pada setiap jenis peristiwa log sebelum detektor dilatih~\cite{he2024llmelog}.
+LLM-LADE mendeteksi anomali log sekaligus memberi penjelasan yang dapat dibaca
+operator~\cite{zhang2025llmlade}. Zhang dkk. menerapkan LLM untuk mendeteksi anomali log secara
+langsung saat log masuk~\cite{zhang2024large}. Kapoor dkk. memakai agen LLM yang memahami
+susunan layanan untuk menambah detail pemantauan hanya pada bagian yang dicurigai, sehingga
+biaya pemantauan berkurang~\cite{kapoor2026breaking}.
+
+Sebagian besar pendekatan di atas membutuhkan data latih atau \textit{trace}, dievaluasi dengan
+F1 pada set data publik, dan berhenti pada deteksi. FoodLAB belum memiliki riwayat insiden yang
+diberi label dan tidak memasang \textit{trace}, sehingga pendekatan tersebut belum dapat
+langsung diterapkan. ADMA memakai deteksi berbasis aturan yang ringan, lalu menyerahkan
+penjelasan penyebab kepada tahap diagnosis. Hasil deteksi diukur dengan DR dan MTTD.
 
 \subsection{\textit{Root Cause Analysis} Berbasis LLM dan Agen}
 \label{sec:bab2-terkait-rca}
@@ -460,18 +610,41 @@ insiden di Microsoft~\cite{ahmed2023recommending}. RCACopilot mencocokkan inside
 pengumpul data diagnostik sebelum LLM menebak kategorinya~\cite{chen2024automatic}.
 Penelitian berikutnya memberi LLM kemampuan mengambil data sendiri, seperti agen ReAct oleh
 Roy dkk.~\cite{roy2024exploring}, RCAgent di Alibaba Cloud~\cite{wang2024rcagent}, dan MA-RCA
-dengan agen validasi hipotesis~\cite{fu2025leveraging}. Hampir semuanya dievaluasi pada layanan \textit{cloud} besar, tidak
-mengukur validasi klaim tersendiri, dan jarang melaporkan biaya \textit{token}.
+dengan agen validasi hipotesis~\cite{fu2025leveraging}.
+
+Zhang dkk. memberi GPT-4 contoh insiden lama yang mirip di dalam \textit{prompt}, sehingga model
+dapat menebak akar masalah tanpa dilatih ulang~\cite{zhang2024automated}. Cara ini mengungguli
+model yang dilatih ulang khusus, tetapi membutuhkan riwayat insiden yang sudah tercatat
+rapi~\cite{zhang2024automated}. Xpert membantu petugas jaga dengan menyarankan \textit{query}
+untuk mengambil data yang dibutuhkan saat menangani insiden~\cite{jiang2024xpert}. Pada basis
+data, D-Bot memakai LLM yang dibekali pengetahuan dari dokumentasi dan alat diagnosis untuk
+menganalisis masalah kinerja basis data~\cite{zhou2024dbot}. Di luar LLM, TrinityRCL
+menggabungkan metrik, log, dan \textit{trace} untuk menunjuk akar masalah sampai ke tingkat
+kode~\cite{trinity2023}.
+
+Penelitian tersebut menunjukkan bahwa LLM bermanfaat untuk RCA, terutama ketika model dapat
+mengambil data sendiri melalui alat. Namun, hampir semuanya dievaluasi pada layanan
+\textit{cloud} besar yang memiliki riwayat insiden dan tim operasi sendiri. Penelitian tersebut
+juga tidak memeriksa apakah setiap klaim diagnosis didukung bukti, dan jarang melaporkan biaya
+\textit{token}. ADMA menambahkan pemeriksaan klaim terhadap bukti alat dan mencatat jumlah
+\textit{token} setiap insiden.
 
 \subsection{Remediasi Otonom dan Keselamatan Aksi}
 \label{sec:bab2-terkait-remediasi}
 
 KubFlow mengintegrasikan CI/CD, orkestrasi, serta
 pemantauan untuk \textit{microservice}~\cite{ekanayaka2023kubflow}. Pendekatan ini bergantung pada
-Kubernetes dan memulihkan berdasarkan aturan, bukan diagnosis. Agen
-yang dapat mengeksekusi aksi memperbesar dampak kesalahan model~\cite{yao2024survey}, tetapi
-tidak ditemukan penelitian yang mengevaluasi gerbang risiko yang ditetapkan kode beserta
-jumlah aksi tidak aman yang lolos.
+Kubernetes dan memulihkan berdasarkan aturan, bukan diagnosis. Vayghan dkk. membuat pengendali
+Kubernetes tambahan agar aplikasi \textit{stateful} tetap tersedia ketika terjadi
+kegagalan~\cite{vayghan2021kubernetes}. Brodimas dkk. memakai agen AI untuk menerjemahkan
+keinginan operator, misalnya ``layanan ini harus selalu tersedia'', menjadi langkah pengaturan
+infrastruktur dan layanan~\cite{brodimas2025intent}.
+
+Agen yang dapat menjalankan aksi memperbesar dampak bila model salah
+menilai~\cite{yao2024survey}. Pada penelitian di atas, keputusan aksi diserahkan kepada aturan
+orkestrator atau kepada agen itu sendiri. Penulis tidak menemukan penelitian yang mengevaluasi
+gerbang risiko yang ditetapkan kode, beserta jumlah aksi tidak aman yang lolos. Gerbang seperti
+ini dibutuhkan agar kesalahan LLM tidak langsung berubah menjadi aksi yang merusak server.
 
 \subsection{Perbaikan Kode Otomatis Berbasis LLM}
 \label{sec:bab2-terkait-kode}
@@ -479,9 +652,17 @@ jumlah aksi tidak aman yang lolos.
 Xia dkk. menunjukkan bahwa LLM dapat langsung dipakai untuk APR tanpa pelatihan
 tambahan~\cite{xia2023automated}. Agentless mencapai 32,00\% masalah
 terselesaikan pada SWE-bench Lite dengan biaya rendah~\cite{xia2025demystifying}, dan kajian
-sistematis merangkum 189 makalah APR berbasis LLM~\cite{zhang2026systematic}. Penelitian ini
-hampir seluruhnya berangkat dari laporan masalah atau \textit{test} yang gagal, bukan dari
-\textit{stack trace} pada log produksi.
+sistematis merangkum 189 makalah APR berbasis LLM~\cite{zhang2026systematic}. Survei APR berbasis
+pembelajaran membagi prosesnya menjadi menemukan lokasi kesalahan, membuat
+\textit{patch}, mengurutkan \textit{patch}, dan memeriksa \textit{patch}~\cite{zhang2024survey}.
+Fan dkk. menunjukkan bahwa kode yang dihasilkan LLM juga memerlukan perbaikan, dan teknik APR
+yang ada belum mampu memperbaiki semuanya~\cite{fan2023automated}.
+
+Penelitian tersebut hampir seluruhnya berangkat dari laporan masalah atau \textit{test} yang
+gagal, bukan dari \textit{stack trace} pada log produksi. Pada server yang sedang berjalan,
+petunjuk awal biasanya hanya berupa \textit{error} di log dan waktu terjadinya. Karena itu Code
+Fix Agent pada ADMA memulai penelusuran dari diagnosis insiden dan \textit{stack trace}, lalu
+membaca kode pada versi yang sedang berjalan di server.
 
 \subsection{Perbandingan Penelitian dan \textit{Research Gap}}
 \label{sec:bab2-perbandingan-gap}
@@ -510,6 +691,8 @@ perbaikan kode tidak dipicu insiden operasional. Evaluasinya juga dilakukan pada
   RCACopilot~\cite{chen2024automatic} & Pengumpul data diagnostik dan LLM & Akurasi kategori 0,766 & Tanpa remediasi otomatis \\
   Roy dkk.~\cite{roy2024exploring} & Agen ReAct dengan alat & Akurasi faktual lebih tinggi & Tanpa validasi klaim dan aksi \\
   RCAgent~\cite{wang2024rcagent} & Agen LLM ber-alat & Mengungguli ReAct & Skala \textit{cloud} besar; tanpa gerbang aksi \\
+  Zhang dkk.~\cite{zhang2024automated} & GPT-4 dengan contoh insiden lama di \textit{prompt} & Mengungguli model yang dilatih ulang & Butuh riwayat insiden tercatat; tanpa aksi \\
+  D-Bot~\cite{zhou2024dbot} & LLM dengan pengetahuan dokumentasi dan alat diagnosis & Diagnosis masalah basis data & Hanya basis data; tanpa eksekusi aksi \\
   MA-RCA~\cite{fu2025leveraging} & Multi-agen dengan validasi hipotesis & F1 95,2\% pada Nezha & Tanpa eksekusi aksi \\
   KubFlow~\cite{ekanayaka2023kubflow} & CI/CD dan orkestrasi Kubernetes & Penerapan sistem & Pemulihan tidak berbasis diagnosis \\
   Agentless~\cite{xia2025demystifying} & Lokalisasi, perbaikan, validasi \textit{patch} & 32,00\% pada SWE-bench Lite & Bukan dari insiden operasional \\
