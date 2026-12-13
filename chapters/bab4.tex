@@ -46,7 +46,7 @@ jenis variabel tersebut.
     Jenis gangguan & I1 sampai I10 (Tabel~\ref{tab:bab3-skenario-injeksi}) & K1 sampai K4 \\
   \SetCell[c=3]{l}\textbf{Variabel terkontrol} & & \\
     Versi kode & ADMA Agent 0.8.0-dev, ADMA Core API, dan ADMA Core Web versi pengembangan Desember 2026 & Semua \\
-    Model LLM & Claude Sonnet 5.5 (\texttt{claude-sonnet-5-5}) melalui Claude Code CLI & K1 sampai K4 \\
+    Model LLM & Claude Sonnet 5.5 (\texttt{claude-sonnet-5-5}) & K1 sampai K4 \\
     Pre-Filter & Aktif pada seluruh percobaan & K2 \\
     Ambang & Skor korelasi 0,6 (Persamaan~\ref{eq:bab2-skor-korelasi}), \textit{validity score} 0,7 (Persamaan~\ref{eq:bab2-validity}) & K1 sampai K3 \\
     Interval dan batas waktu & Penemuan \textit{container} 30 detik, masa berlaku persetujuan MEDIUM 30 menit & K1, K3 \\
@@ -65,8 +65,8 @@ bersama jumlah percobaan $n$, rerata, dan simpangan baku.
 \section{KARAKTERISTIK DATA}
 \label{sec:bab4-karakteristik-data}
 
-Data eksperimen berasal dari tiga sumber. Pertama, telemetri yang dibaca agent dari
-server target, yaitu \textit{log} \textit{container}, statistik sumber daya,
+Data eksperimen berasal dari tiga sumber. Pertama, telemetri yang dibaca \textit{agent} dari
+\textit{server} target, yaitu \textit{log} \textit{container}, statistik sumber daya,
 \textit{event} Docker, dan status sesi PostgreSQL. Kedua, artefak ADMA, yaitu sinyal
 anomali, insiden, kandidat aksi, \textit{action log}, hasil Code Fix Agent, dan
 penggunaan \textit{token} per insiden. Ketiga, catatan penguji berupa waktu injeksi dan
@@ -79,14 +79,14 @@ Gangguan dibangkitkan dengan injeksi terkontrol sesuai
 Tabel~\ref{tab:bab3-skenario-injeksi}. Setiap injeksi memiliki penyebab yang diketahui
 (\textit{ground truth}), sehingga deteksi dan diagnosis dapat dinilai objektif. Setelah
 setiap percobaan, keadaan injeksi dibuang, misalnya \textit{image} normal dirilis ulang,
-lalu percobaan berikutnya baru dimulai ketika seluruh \textit{container} sehat dan agent
+lalu percobaan berikutnya baru dimulai ketika seluruh \textit{container} sehat dan \textit{agent}
 tidak menerima sinyal maupun menjalankan investigasi selama 60 detik. Selama pengujian,
 pembangkit beban menjalankan transaksi pesanan \textit{dummy} sekitar 0,5 permintaan per
 detik agar \textit{log} aplikasi menyerupai pemakaian normal.
 
-Lingkungan uji adalah \textit{backend} FoodLAB v2 pada server \textit{staging} dengan data
+Lingkungan uji adalah \textit{backend} FoodLAB v2 pada \textit{server} \textit{staging} dengan data
 \textit{dummy}. Agent memantau lima \textit{container}, yaitu \texttt{foodlabv2\_api} dan
-\texttt{foodlabv2\_admin} (\textit{frontend} web admin) sebagai layanan aplikasi, \texttt{foodlabv2\_postgres}
+\texttt{foodlabv2\_admin} (\textit{frontend} \textit{web} admin) sebagai layanan aplikasi, \texttt{foodlabv2\_postgres}
 (PostgreSQL 18) berkategori \texttt{database}, serta \texttt{foodlabv2\_redis} dan
 \texttt{foodlabv2\_minio} berkategori \texttt{infrastructure}. \textit{Container}
 \texttt{foodlabv2\_minio\_init} yang hanya membuat \textit{bucket} saat \textit{stack}
@@ -96,13 +96,13 @@ dinyalakan tidak dipantau.
 \section{TEMPAT UJI COBA}
 \label{sec:bab4-tempat}
 
-Uji coba dilaksanakan pada laptop penulis dan mesin virtual \textit{staging} FoodLAB v2,
+Uji coba dilaksanakan pada laptop penulis dan \textit{virtual machine} \textit{staging} FoodLAB v2,
 sesuai topologi pada Gambar~\ref{fig:bab3-deployment}. Laptop menjalankan ADMA Core, yaitu
-ADMA Core API, ADMA Core Web, NATS, Redis, dan PostgreSQL milik ADMA. Mesin virtual
-berperan sebagai server target yang menjalankan \textit{container} FoodLAB v2 dan ADMA
+ADMA Core API, ADMA Core Web, NATS, Redis, dan PostgreSQL milik ADMA. \textit{Virtual machine}
+berperan sebagai \textit{server} target yang menjalankan \textit{container} FoodLAB v2 dan ADMA
 Agent sebagai layanan systemd. Agent hanya membuka koneksi keluar ke NATS, sehingga
 \textit{container} di laptop tidak ikut terpantau dan tidak dapat tersentuh Docker
-Executor. Mesin virtual berjalan di atas KVM/libvirt pada laptop yang sama dan terhubung
+Executor. \textit{Virtual machine} berjalan di atas KVM/libvirt pada laptop yang sama dan terhubung
 melalui jaringan NAT \texttt{virbr0} (192.168.122.0/24). Agent membuka koneksi ke NATS
 pada alamat \textit{host} 192.168.122.1, sedangkan akses ke GitLab dan Telegram melewati
 NAT tersebut ke internet.
@@ -112,27 +112,28 @@ NAT tersebut ke internet.
 \section{WAKTU UJI COBA}
 \label{sec:bab4-waktu}
 
-Uji coba dilaksanakan dalam tiga tahap seperti pada Tabel~\ref{tab:bab4-jadwal}.
+Pengembangan dan uji coba ADMA, dari \textit{commit} pertama (29 April 2026) sampai perubahan
+terakhir (13 Desember 2026), dibagi ke dalam lima iterasi pada Tabel~\ref{tab:bab4-jadwal}.
 
 \begin{longtblr}[
-  caption = {Jadwal tahap uji coba},
+  caption = {Pembagian waktu pengembangan dan uji coba per iterasi},
   label = {tab:bab4-jadwal},
 ]{
-  colspec = {Q[l,2.6cm] Q[l,2.8cm] X[l] Q[l,2.2cm]},
+  colspec = {Q[c,1.3cm] Q[l,3.0cm] X[l]},
   row{1} = {halign=c, valign=m},
-  rowhead = 1,
+  rowhead = 1, cells = {font=\small},
 }
-  Tahap & Tanggal & Kegiatan & Kelompok uji \\
-  Persiapan & 12 Desember 2026 & Penyiapan VM \textit{staging} FoodLAB v2 dengan data \textit{dummy}, repositori GitLab uji, dan pemasangan agent & - \\
-  Uji kinerja & 13 Desember 2026, pukul 01.22 sampai 06.28 WIB & Uji deteksi, diagnosis, pemulihan, perbaikan kode, dan \textit{overhead} dengan Claude Sonnet 5.5 & K1 sampai K4, UO \\
-  Uji fungsional & 13 Desember 2026 & \textit{Unit test} engine dan \textit{backend}, serta uji \textit{black-box} \textit{dashboard} & UF1, UF2 \\
+  Iterasi & Periode & Fokus pengembangan \\
+  1 & 29 April -- 12 Mei 2026 & Agen persepsi, Safety Gate, Docker Executor, ADMA Core, dan \textit{pipeline} RCA \\
+  2 & 13 -- 22 Mei 2026 & Penyimpanan insiden, kategori \textit{container}, dan pengaturan \textit{agent} tanpa \textit{restart} \\
+  3 & 15 Agustus -- 1 September 2026 & Identitas \textit{agent}, layanan \textit{systemd}, Code Fix agentik, dan eskalasi adaptif \\
+  4 & 19 -- 24 November 2026 & Kode sesuai versi berjalan, persetujuan kandidat aksi, dan keamanan \\
+  5 & 1 -- 13 Desember 2026 & \textit{Outbox} NATS, jeda diagnosis LLM, dan seluruh uji coba \\
 \end{longtblr}
 
-Tabel~\ref{tab:bab4-jadwal} menunjukkan bahwa uji kinerja dijalankan berurutan dalam satu
-sesi. Setiap percobaan menunggu sistem tenang lebih dahulu, sehingga sisa gangguan dari
-percobaan sebelumnya tidak terhitung sebagai insiden baru. Seluruh percobaan pada sesi ini
-memakai versi agent, konfigurasi, dan model LLM yang sama. Urutan percobaan dan waktu
-injeksi setiap percobaan dicatat pada berkas hasil percobaan.
+Persiapan uji dilakukan pada 12 Desember 2026, lalu uji kinerja berlangsung pada 13 Desember
+pukul 01.22 sampai 06.28 WIB dengan versi \textit{agent}, konfigurasi, dan model LLM (Claude
+Sonnet 5.5) yang sama, diikuti uji fungsional.
 
 %============================================================
 \section{SPESIFIKASI PERALATAN UJI COBA}
@@ -149,8 +150,8 @@ Spesifikasi perangkat keras diambil dengan \texttt{lscpu}, \texttt{free}, dan \t
   row{1} = {halign=c, valign=m},
   rowhead = 1,
 }
-  Komponen & Laptop (ADMA Core) & VM \textit{staging} FoodLAB v2 (server target) \\
-  Perangkat & Lenovo LOQ 15IRH8 & Mesin virtual KVM/libvirt pada laptop yang sama \\
+  Komponen & Laptop (ADMA Core) & VM \textit{staging} FoodLAB v2 (\textit{server} target) \\
+  Perangkat & Lenovo LOQ 15IRH8 & \textit{Virtual machine} KVM/libvirt pada laptop yang sama \\
   Prosesor & Intel Core i5-12450H, 8 inti, 12 \textit{thread} & 4 vCPU (Intel Core i5-12450H) \\
   Memori dan disk & 23 GiB, SSD NVMe 475 GB & 4 GiB, disk virtual 38 GB \\
   Sistem operasi & Fedora Linux 43, \textit{kernel} 7.3.6 & Ubuntu 24.04.5 LTS, \textit{kernel} 6.8.0 \\
@@ -158,11 +159,11 @@ Spesifikasi perangkat keras diambil dengan \texttt{lscpu}, \texttt{free}, dan \t
   Perangkat lunak ADMA & ADMA Core API (.NET 9, EF Core 9.0.0, NATS.Net 2.3.0), NATS Server 2.10.29, Redis 7.4, PostgreSQL 18.6, ADMA Core Web (React 18.3, Vite 5.4) & ADMA Agent 0.8.0-dev (Go 1.26), FoodLAB v2 (.NET 9, PostgreSQL 18.7, Redis 7.4, MinIO) \\
 \end{longtblr}
 
-Pada Tabel~\ref{tab:bab4-spesifikasi}, ADMA Core dan server target dipisah agar sumber
-daya ADMA Core tidak ikut terukur sebagai \textit{overhead} agent. Saat seluruh
-\textit{container} FoodLAB v2 dan agent berjalan, VM memakai 1.374 MiB dari 3.915 MiB
+Pada Tabel~\ref{tab:bab4-spesifikasi}, ADMA Core dan \textit{server} target dipisah agar sumber
+daya ADMA Core tidak ikut terukur sebagai \textit{overhead} \textit{agent}. Saat seluruh
+\textit{container} FoodLAB v2 dan \textit{agent} berjalan, VM memakai 1.374 MiB dari 3.915 MiB
 memori. Pemakaian terbesar berasal dari \texttt{foodlabv2\_api} sekitar 480 MiB dan
-\texttt{foodlabv2\_minio} sekitar 300 MiB, sedangkan agent sekitar 30 MiB. Uji
+\texttt{foodlabv2\_minio} sekitar 300 MiB, sedangkan \textit{agent} sekitar 30 MiB. Uji
 \textit{black-box} dijalankan pada Google Chrome 158.0.
 
 %============================================================
@@ -171,7 +172,7 @@ memori. Pemakaian terbesar berasal dari \texttt{foodlabv2\_api} sekitar 480 MiB 
 
 Hasil eksperimen disajikan per kelompok uji sesuai skenario pada Bab~\ref{chap:bab3}, dimulai
 dari uji fungsional dan rincian setiap percobaan, lalu uji deteksi, diagnosis, perilaku
-investigasi agent, pemulihan dan gerbang risiko, perbaikan kode, serta \textit{overhead}
+investigasi \textit{agent}, pemulihan dan gerbang risiko, perbaikan kode, serta \textit{overhead}
 sumber daya. Setiap hasil disajikan dalam angka dan tabel,
 sedangkan penafsirannya dibahas pada Subbab~\ref{sec:bab4-analisis}. Dari 21 percobaan sah, 17
 percobaan berasal dari skenario I1 sampai I8 yang dipakai pada uji deteksi dan pemulihan,
@@ -185,8 +186,8 @@ panggilan LLM.
 \label{sec:bab4-hasil-uf}
 
 Uji ini mengikuti skenario pada Tabel~\ref{tab:bab3-skenario-uf}. \textit{Unit test}
-engine (\texttt{go test}) dan \textit{backend} (\texttt{dotnet test}) dijalankan sebelum
-pengujian, dengan hasil 275 \textit{test} engine dan 210 \textit{test} \textit{backend}
+\textit{engine} (\texttt{go test}) dan \textit{backend} (\texttt{dotnet test}) dijalankan sebelum
+pengujian, dengan hasil 275 \textit{test} \textit{engine} dan 210 \textit{test} \textit{backend}
 lulus tanpa kegagalan. ADMA Core Web belum memiliki \textit{unit test} fitur, sehingga
 perilakunya diverifikasi dengan uji \textit{black-box} selama uji kinerja berlangsung.
 Tabel~\ref{tab:bab4-black-box} memuat hasilnya.
@@ -200,8 +201,8 @@ Tabel~\ref{tab:bab4-black-box} memuat hasilnya.
   rowhead = 1,
 }
   Halaman & Kasus uji dan hasil yang seharusnya & Hasil \\
-  Overview & Ringkasan insiden, kandidat yang perlu persetujuan, status server, aksi terakhir, \textit{container}, dan sinyal anomali tampil; status \textit{realtime} tersambung & Lolos \\
-  Overview & Agent tercatat Online berdasarkan \textit{heartbeat} 15 detik terakhir & Lolos \\
+  Overview & Ringkasan insiden, kandidat yang perlu persetujuan, status \textit{server}, aksi terakhir, \textit{container}, dan sinyal anomali tampil; status \textit{realtime} tersambung & Lolos \\
+  Overview & Agent tercatat \textit{Online} berdasarkan \textit{heartbeat} 15 detik terakhir & Lolos \\
   Insiden & Detail menampilkan akar masalah, kategori, keyakinan, \textit{validity score}, rantai sebab, bukti, dan kandidat aksi & Lolos \\
   Persetujuan & Kandidat MEDIUM tampil dengan tombol Setujui dan Tolak serta sisa masa berlaku; kandidat HIGH berstatus Diblok & Lolos \\
   Notifikasi & Pesan insiden dan hasil Code Fix terkirim ke Telegram & Lolos \\
@@ -216,32 +217,30 @@ tidak diubah.
 
 Halaman pertama yang dibuka operator adalah halaman Overview.
 
-\SiapGambar[4]{0.75\textwidth}{assets/bab4/g01a-overview-atas.png}
-Bagian atas halaman ini diperlihatkan pada Gambar~\ref{fig:bab4-overview}.
-
-\begin{figure}[H]
+\SiapGambar[4]{0.85\textwidth}{assets/bab4/g01a-overview-atas.png}
+\begin{gambarsiap}{Bagian atas halaman ini diperlihatkan pada Gambar~\ref{fig:bab4-overview}.}
+  \centering
   \centering
   \GambarUji[\SiapLebar]{assets/bab4/g01a-overview-atas.png}{4.5cm}{G1a Overview bagian atas}
   \caption{Halaman Overview bagian atas}
   \label{fig:bab4-overview}
-\end{figure}
+\end{gambarsiap}
 
 Pada Gambar~\ref{fig:bab4-overview}, penanda 1 menunjukkan jumlah insiden terbuka,
-insiden kritis, kandidat yang menunggu persetujuan, dan agent yang \textit{online}.
+insiden kritis, kandidat yang menunggu persetujuan, dan \textit{agent} yang \textit{online}.
 Penanda 2 adalah daftar kandidat MEDIUM yang perlu diputuskan, dan penanda 3 adalah status
-server \texttt{foodlab-staging-vm}. Dengan bagian ini, operator langsung tahu apakah ada
+\textit{server} \texttt{foodlab-staging-vm}. Dengan bagian ini, operator langsung tahu apakah ada
 hal yang perlu ia putuskan tanpa membuka halaman lain.
 
-\SiapGambar[5]{0.75\textwidth}{assets/bab4/g01b-overview-bawah.png}
-Bagian bawah halaman Overview berisi keadaan terbaru server yang dipantau, seperti pada
-Gambar~\ref{fig:bab4-overview-bawah}.
-
-\begin{figure}[H]
+\SiapGambar[5]{0.85\textwidth}{assets/bab4/g01b-overview-bawah.png}
+\begin{gambarsiap}{Bagian bawah halaman Overview berisi keadaan terbaru \textit{server} yang dipantau, seperti pada
+Gambar~\ref{fig:bab4-overview-bawah}.}
+  \centering
   \centering
   \GambarUji[\SiapLebar]{assets/bab4/g01b-overview-bawah.png}{4.5cm}{G1b Overview bagian bawah}
   \caption{Halaman Overview bagian bawah}
   \label{fig:bab4-overview-bawah}
-\end{figure}
+\end{gambarsiap}
 
 Pada Gambar~\ref{fig:bab4-overview-bawah}, penanda 4 sampai 7 berturut-turut menunjukkan
 insiden terbuka terbaru, aksi terakhir beserta durasinya, status kelima
@@ -250,19 +249,18 @@ SignalR hanya memberi tahu halaman bahwa ada data baru sehingga halaman mengambi
 datanya.
 
 \SiapIsi[6]{%
-  \GambarUji[0.42\textwidth]{assets/bab4/g03a-detail-ringkasan.png}{7cm}{G3a detail ringkasan}\hfill
-  \GambarUji[0.42\textwidth]{assets/bab4/g03b-detail-rantai-bukti.png}{7cm}{G3b rantai sebab dan bukti}\\[2pt]
+  \GambarUji[0.49\textwidth]{assets/bab4/g03a-detail-ringkasan.png}{7cm}{G3a detail ringkasan}\hfill
+  \GambarUji[0.49\textwidth]{assets/bab4/g03b-detail-rantai-bukti.png}{7cm}{G3b rantai sebab dan bukti}\\[2pt]
   {\small (a) \hspace{0.38\textwidth} (b)}}
-Bila operator membuka salah satu insiden, halaman detail insiden tampil seperti pada
+\begin{gambarsiap}{Bila operator membuka salah satu insiden, halaman detail insiden tampil seperti pada
 Gambar~\ref{fig:bab4-detail-insiden}. Contoh yang diambil adalah insiden skenario I6
-(kehabisan memori).
-
-\begin{figure}[H]
+(kehabisan memori).}
+  \centering
   \centering
   \scalebox{\SiapFaktor}{\usebox{\SiapBox}}
   \caption{Detail insiden skenario I6: (a) ringkasan dan kandidat aksi, (b) rantai sebab dan bukti}
   \label{fig:bab4-detail-insiden}
-\end{figure}
+\end{gambarsiap}
 
 Gambar~\ref{fig:bab4-detail-insiden}(a) adalah bagian ringkasan. Penanda 1 adalah akar
 masalah: \texttt{foodlabv2\_api} di-\textit{OOM-kill} karena batas memori 192 MiB.
@@ -273,45 +271,38 @@ membuat ulang \textit{container}. Gambar~\ref{fig:bab4-detail-insiden}(b) memper
 rantai sebab (penanda 4), langkah perbaikan (penanda 5), dan penjelasan berbasis bukti
 keluaran \textit{tool} yang diperiksa Claim Validator (penanda 6). Bukti pada penanda 6 adalah potongan keluaran \textit{tool}
 yang sama dengan yang dibaca LLM. Dengan susunan ini, operator dapat membaca kesimpulan
-lebih dulu, lalu memeriksa sendiri bukti yang mendasarinya bila merasa ragu. Susunan ini sama untuk
-setiap insiden, sehingga operator tidak perlu mempelajari tampilan baru untuk setiap jenis
-gangguan.
+lebih dulu, lalu memeriksa sendiri bukti yang mendasarinya bila merasa ragu.
 
-\SiapGambar[6]{0.72\textwidth}{assets/bab4/g04-persetujuan-menunggu.png}
-Kandidat MEDIUM dari insiden tersebut juga muncul di halaman Persetujuan.
-Gambar~\ref{fig:bab4-persetujuan-menunggu} memperlihatkan tab kandidat yang masih menunggu
-keputusan operator.
+\SiapIsi[5]{%
+  \GambarUji[0.49\textwidth]{assets/bab4/g10a-telegram-insiden.png}{6cm}{G10a Telegram insiden}\hfill
+  \GambarUji[0.49\textwidth]{assets/bab4/g10b-telegram-codefix.png}{6cm}{G10b Telegram Code Fix}\\[2pt]
+  {\small (a) \hspace{0.38\textwidth} (b)}}
+\begin{gambarsiap}{Selain lewat \textit{dashboard}, operator menerima dua jenis pesan Telegram pada Gambar~\ref{fig:bab4-telegram}.}
+  \centering
+  \centering
+  \scalebox{\SiapFaktor}{\usebox{\SiapBox}}
+  \caption{Notifikasi Telegram: (a) insiden terdeteksi, (b) hasil Code Fix}
+  \label{fig:bab4-telegram}
+\end{gambarsiap}
 
-\begin{figure}[H]
+Gambar~\ref{fig:bab4-telegram}(a) adalah notifikasi insiden skenario I9 yang memuat
+tingkat keparahan, akar masalah, komponen, sumber diagnosis, dan kandidat solusi.
+Gambar~\ref{fig:bab4-telegram}(b) adalah notifikasi hasil Code Fix yang memuat tautan MR.
+
+\SiapGambar[4]{0.85\textwidth}{assets/bab4/g04-persetujuan-menunggu.png}
+\begin{gambarsiap}{Kandidat MEDIUM insiden I6 juga muncul di halaman Persetujuan pada Gambar~\ref{fig:bab4-persetujuan-menunggu}.}
+  \centering
   \centering
   \GambarUji[\SiapLebar]{assets/bab4/g04-persetujuan-menunggu.png}{5cm}{G4 persetujuan menunggu}
   \caption{Halaman Persetujuan, tab kandidat menunggu}
   \label{fig:bab4-persetujuan-menunggu}
-\end{figure}
+\end{gambarsiap}
 
 Pada Gambar~\ref{fig:bab4-persetujuan-menunggu}, setiap kartu kandidat memuat aksi dan
 sasarannya (penanda 1), tingkat risiko MEDIUM dengan status menunggu (penanda 2), serta
 tombol Tolak dan Setujui dengan sisa masa berlaku (penanda 3). Kandidat yang tidak
 diputuskan sampai masa berlakunya habis akan kedaluwarsa dengan sendirinya, sehingga aksi
-lama tidak dijalankan pada keadaan server yang sudah berubah.
-
-\SiapIsi[5]{%
-  \GambarUji[0.38\textwidth]{assets/bab4/g10a-telegram-insiden.png}{6cm}{G10a Telegram insiden}\hfill
-  \GambarUji[0.38\textwidth]{assets/bab4/g10b-telegram-codefix.png}{6cm}{G10b Telegram Code Fix}\\[2pt]
-  {\small (a) \hspace{0.38\textwidth} (b)}}
-Selain lewat \textit{dashboard}, operator menerima pemberitahuan lewat Telegram.
-Gambar~\ref{fig:bab4-telegram} memperlihatkan dua jenis pesan yang dikirim ADMA.
-
-\begin{figure}[H]
-  \centering
-  \scalebox{\SiapFaktor}{\usebox{\SiapBox}}
-  \caption{Notifikasi Telegram: (a) insiden terdeteksi, (b) hasil Code Fix}
-  \label{fig:bab4-telegram}
-\end{figure}
-
-Gambar~\ref{fig:bab4-telegram}(a) adalah notifikasi insiden skenario I9 yang memuat
-tingkat keparahan, akar masalah, komponen, sumber diagnosis, dan kandidat solusi.
-Gambar~\ref{fig:bab4-telegram}(b) adalah notifikasi hasil Code Fix yang memuat tautan MR.
+lama tidak dijalankan pada keadaan \textit{server} yang sudah berubah.
 
 %............................................................
 \subsection{Rincian Hasil Setiap Percobaan}
@@ -329,7 +320,7 @@ kembali \texttt{running} dan \textit{health endpoint} membalas 200, dan hanya di
 insiden yang dipulihkan otomatis.
 
 \SiapTabel[10]
-Waktu injeksi dicatat oleh laptop, sedangkan waktu sinyal dicatat oleh agent di server
+Waktu injeksi dicatat oleh laptop, sedangkan waktu sinyal dicatat oleh \textit{agent} di \textit{server}
 target. Jam keduanya dapat berbeda kurang dari satu detik, sehingga Sinyal
 yang hasil hitungnya sedikit di bawah nol ditulis 0,0 dan TDG pada percobaan tersebut dapat
 sedikit lebih besar daripada TTD. Tabel~\ref{tab:bab4-rincian} memuat
@@ -409,6 +400,16 @@ Tabel~\ref{tab:bab4-hasil-deteksi} memuat hasilnya.
   \SetCell[c=2]{l}\textbf{Keseluruhan} & & 17 & 17 & 100 & 15,1 $\pm$ 47,6 & 88,1 $\pm$ 74,5 \\
 \end{longtblr}
 
+\SiapGambar[5]{0.85\textwidth}{assets/bab4/grafik-deteksi.png}
+\begin{gambarsiap}{Gambar~\ref{fig:bab4-grafik-deteksi} menggambar angka Tabel~\ref{tab:bab4-hasil-deteksi}
+berdampingan, yaitu kapan sinyal pertama muncul dan kapan insiden terbit pada setiap skenario.}
+  \centering
+  \centering
+  \includegraphics[width=\SiapLebar]{assets/bab4/grafik-deteksi.png}
+  \caption{Waktu sinyal pertama dan TTD per skenario}
+  \label{fig:bab4-grafik-deteksi}
+\end{gambarsiap}
+
 Kolom ``Terdeteksi'' pada Tabel~\ref{tab:bab4-hasil-deteksi} adalah jumlah percobaan yang
 menghasilkan insiden pada \textit{container} yang benar. Seluruh 17 percobaan terdeteksi,
 sehingga \textit{detection rate} keseluruhan 100\% dengan MTTD 88,1 detik. Pada enam dari
@@ -416,21 +417,10 @@ delapan skenario, sinyal pertama diterima kurang dari 10 detik setelah injeksi. 
 I7 dan I8 membutuhkan waktu lebih lama karena gangguannya baru terlihat setelah
 \textit{error} berulang atau \textit{healthcheck} gagal beberapa kali.
 
-\SiapGambar[6]{0.82\textwidth}{assets/bab4/grafik-deteksi.png}
-Angka pada Tabel~\ref{tab:bab4-hasil-deteksi} lebih mudah dibandingkan bila digambar
-berdampingan. Gambar~\ref{fig:bab4-grafik-deteksi} memperlihatkan dua waktu untuk setiap
-skenario, yaitu kapan sinyal pertama muncul dan kapan insiden terbit.
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=\SiapLebar]{assets/bab4/grafik-deteksi.png}
-  \caption{Waktu sinyal pertama dan TTD per skenario}
-  \label{fig:bab4-grafik-deteksi}
-\end{figure}
 
 Pada Gambar~\ref{fig:bab4-grafik-deteksi}, batang oranye adalah rerata waktu sampai sinyal
 pertama, batang biru adalah rerata TTD, dan titik hitam adalah nilai setiap percobaan.
-Jarak antara batang oranye dan batang biru adalah waktu yang dipakai agent untuk
+Jarak antara batang oranye dan batang biru adalah waktu yang dipakai \textit{agent} untuk
 menyelidiki dan mendiagnosis gangguan. Pada skenario I1 sampai I6, batang oranye hampir
 tidak terlihat karena sinyal muncul dalam hitungan detik, sehingga hampir seluruh TTD
 adalah waktu investigasi. Pada skenario I8, batang oranye sudah tinggi karena gejala baru
@@ -443,10 +433,11 @@ satu percobaan dan percobaan lain.
 \label{sec:bab4-hasil-diagnosis}
 
 Uji diagnosis menilai insiden dari skenario I1 sampai I10 sesuai
-Subbab~\ref{sec:bab3-skenario-k2}. Dua penilai independen menilai setiap diagnosis benar,
+Subbab~\ref{sec:bab3-skenario-k2}. Setiap diagnosis dinilai dua kali secara terpisah oleh LLM sebagai benar,
 sebagian, atau salah dengan rubrik pada Tabel~\ref{tab:bab3-rubrik}. AC@1 dihitung dengan
 Persamaan~\ref{eq:bab2-ac1}, sedangkan TDG adalah durasi dari sinyal pertama diterima
-sampai insiden beserta diagnosisnya terbit. Tabel~\ref{tab:bab4-hasil-diagnosis} memuat
+sampai insiden beserta diagnosisnya terbit. \PisahTabel[6]
+Tabel~\ref{tab:bab4-hasil-diagnosis} memuat
 hasilnya.
 
 \begin{longtblr}[
@@ -472,8 +463,8 @@ hasilnya.
 \end{longtblr}
 
 Berdasarkan Tabel~\ref{tab:bab4-hasil-diagnosis}, AC@1 keseluruhan adalah 76,2\% (16 dari
-21) dengan TDG rerata 75,4 detik, dan tidak ada diagnosis yang dinilai salah. Kedua penilai
-memberi nilai yang sama pada 18 dari 21 diagnosis (85,7\%). Ketiga perbedaan terjadi pada
+21) dengan TDG rerata 75,4 detik, dan tidak ada diagnosis yang dinilai salah. Kedua penilaian
+memberi hasil yang sama pada 18 dari 21 diagnosis (85,7\%). Ketiga perbedaan terjadi pada
 I8 dan dua percobaan I9, dan nilai akhirnya memakai nilai yang lebih rendah. Seluruh 21
 diagnosis dihasilkan jalur \texttt{pipeline}. Hanya satu diagnosis benar yang memiliki
 $V$ di bawah 0,7, dan tidak ada diagnosis salah yang memiliki $V$ di atas 0,7.
@@ -515,7 +506,7 @@ langkah sebelum penyebab sebenarnya. Contoh paling jelas adalah skenario I9. Pad
 ADMA berhenti pada baris yang disebut \textit{stack trace}. Pada I9-3, ADMA mengaitkan
 \textit{error} tersebut dengan \textit{commit} yang mengubah baris 130. Ketiga percobaan
 I9 sama-sama membaca riwayat \textit{commit}, tetapi hanya I9-3 yang menghubungkannya
-dengan \textit{error}. Jadi, diagnosis cacat kode menjadi tepat ketika agent berhasil
+dengan \textit{error}. Jadi, diagnosis cacat kode menjadi tepat ketika \textit{agent} berhasil
 menghubungkan \textit{error} dengan perubahan kode terakhir, bukan hanya membaca baris dari
 \textit{stack trace}.
 
@@ -524,16 +515,15 @@ percobaan berlangsung. Jumlah ini termasuk investigasi tambahan pada \textit{con
 yang ikut terdampak, misalnya API yang ikut menulis \textit{error} ketika Redis mati. Dengan cara ini, angka \textit{token}
 menggambarkan biaya satu gangguan secara utuh.
 
-\SiapGambar[5]{0.82\textwidth}{assets/bab4/grafik-token.png}
-Nilai setiap percobaan tercantum pada Tabel~\ref{tab:bab4-rincian}, sedangkan rerata dan
-sebarannya per skenario diperlihatkan pada Gambar~\ref{fig:bab4-grafik-token}.
-
-\begin{figure}[H]
+\SiapGambar[5]{0.85\textwidth}{assets/bab4/grafik-token.png}
+\begin{gambarsiap}{Nilai setiap percobaan tercantum pada Tabel~\ref{tab:bab4-rincian}, sedangkan rerata dan
+sebarannya per skenario diperlihatkan pada Gambar~\ref{fig:bab4-grafik-token}.}
+  \centering
   \centering
   \includegraphics[width=\SiapLebar]{assets/bab4/grafik-token.png}
   \caption{Konsumsi \textit{token} per insiden untuk setiap skenario}
   \label{fig:bab4-grafik-token}
-\end{figure}
+\end{gambarsiap}
 
 Gambar~\ref{fig:bab4-grafik-token} menunjukkan rentang yang lebar, dari rerata sekitar 58
 ribu \textit{token} pada I2 sampai sekitar 709 ribu \textit{token} pada I6, dengan rerata
@@ -545,7 +535,7 @@ berjauhan. Pada I5, satu percobaan memakai sekitar 168 ribu \textit{token}, seda
 percobaan lain memakai lebih dari 640 ribu \textit{token}. Ketiga percobaan I5 sama-sama
 memakai 12 sampai 13 panggilan LLM, sehingga selisihnya tidak berasal dari jumlah
 panggilan. Selisih itu berasal dari satu panggilan yang sangat besar, yaitu lebih dari 530
-ribu \textit{token} masukan, ketika agent ikut menyelidiki API yang menulis banyak
+ribu \textit{token} masukan, ketika \textit{agent} ikut menyelidiki API yang menulis banyak
 \textit{error} karena Redis mati dan mengirim \textit{log} API yang panjang ke LLM. Pada
 I7, percobaan kedua memakai sekitar 1 juta \textit{token} dengan 42 panggilan LLM,
 sedangkan percobaan pertama hanya memakai sekitar 280 ribu \textit{token} dengan 8
@@ -557,10 +547,10 @@ gangguannya saja.
 \subsection{Perilaku Investigasi Agent}
 \label{sec:bab4-hasil-investigasi}
 
-Subbab ini menjelaskan apa yang dilakukan agent selama investigasi, yaitu berapa putaran
-yang dijalankan dan \textit{tool} apa yang dipilih. Data diambil dari jurnal agent pada
+Subbab ini menjelaskan apa yang dilakukan \textit{agent} selama investigasi, yaitu berapa putaran
+yang dijalankan dan \textit{tool} apa yang dipilih. Data diambil dari jurnal \textit{agent} pada
 21 percobaan sah. Daftar lengkap \textit{tool} dan kelompoknya ada pada
-Tabel~\ref{tab:bab3-kelompok-alat}. Dalam satu percobaan, agent dapat menjalankan lebih dari satu
+Tabel~\ref{tab:bab3-kelompok-alat}. Dalam satu percobaan, \textit{agent} dapat menjalankan lebih dari satu
 investigasi, misalnya ketika \textit{container} lain ikut terdampak, sehingga jumlah
 investigasi lebih banyak daripada jumlah percobaan.
 
@@ -586,13 +576,13 @@ menjawab dua pertanyaan pertama seorang operator ketika ada gangguan, yaitu ``ap
 jenis gangguan. Contohnya, \texttt{pg\_stat\_activity} untuk membaca sesi aktif PostgreSQL
 hanya dipakai pada percobaan yang \textit{error}-nya berasal dari basis data, yaitu I3 dan
 I10. \texttt{gitlab\_recent\_commits} dipakai pada ketiga percobaan I9, tetapi juga pada
-beberapa percobaan yang penyebabnya bukan kode, seperti I3 dan I4, karena agent ingin
+beberapa percobaan yang penyebabnya bukan kode, seperti I3 dan I4, karena \textit{agent} ingin
 memastikan tidak ada perubahan kode yang memicu gangguan.
 
 Tidak semua pemanggilan \textit{tool} berhasil. Tercatat 12 pemanggilan gagal, yaitu 10
 pemanggilan \texttt{http\_health\_check} tanpa alamat yang harus diperiksa dan 2
 pemanggilan \texttt{container\_stats} dengan nama \textit{container} \texttt{backend}
-yang tidak ada di server. Kedua jenis kegagalan ini berasal dari argumen yang disusun LLM
+yang tidak ada di \textit{server}. Kedua jenis kegagalan ini berasal dari argumen yang disusun LLM
 pada tahap perencanaan. Investigasi tetap berjalan karena hasil \textit{tool} lain sudah
 cukup, tetapi kegagalan ini menunjukkan bahwa argumen dari LLM perlu diperiksa sebelum
 \textit{tool} dijalankan.
@@ -631,7 +621,7 @@ Kolom ``Layak otomatis'' pada Tabel~\ref{tab:bab4-hasil-pemulihan} adalah jumlah
 yang aksinya memenuhi syarat eksekusi otomatis menurut Tabel~\ref{tab:bab3-aturan-gerbang}.
 Insiden yang aksinya harus menunggu persetujuan, yaitu I3 dan I6, tidak dihitung sebagai
 kegagalan pemulihan otomatis. Kesepuluh insiden yang layak pulih otomatis, sehingga ARR
-100\% dengan MTTR 94,5 detik. Pada skenario I8 (\textit{worker} berhenti diam-diam), agent menjalankan \texttt{restart\_container} LOW
+100\% dengan MTTR 94,5 detik. Pada skenario I8 (\textit{worker} berhenti diam-diam), \textit{agent} menjalankan \texttt{restart\_container} LOW
 yang berhasil, sehingga ASR keseluruhan adalah 11 dari 11 aksi (100\%). Insiden I8 tetap
 tidak dihitung pulih otomatis, karena \textit{restart} hanya menyalakan kembali
 \textit{worker}, sedangkan cacat kode penyebabnya masih ada pada \textit{image}. Pemulihan
@@ -639,17 +629,15 @@ yang tuntas untuk gangguan seperti ini baru terjadi setelah MR perbaikan kode di
 digabungkan, dan dirilis oleh pengembang. Kasus ini juga menunjukkan bahwa status
 \texttt{running} saja belum cukup untuk menyatakan sebuah aplikasi sudah pulih.
 
-\SiapGambar[6]{0.82\textwidth}{assets/bab4/grafik-pemulihan.png}
-Untuk melihat bagian mana yang paling lama dalam pemulihan, TTR setiap insiden yang pulih
-otomatis dipecah menjadi tiga bagian. Gambar~\ref{fig:bab4-grafik-pemulihan} memperlihatkan
-pecahan tersebut untuk kesepuluh insiden.
-
-\begin{figure}[H]
+\SiapGambar[6]{0.85\textwidth}{assets/bab4/grafik-pemulihan.png}
+\begin{gambarsiap}[Untuk melihat bagian mana yang paling lama dalam pemulihan, TTR setiap insiden yang pulih
+otomatis dipecah menjadi tiga bagian.]{Gambar~\ref{fig:bab4-grafik-pemulihan} memperlihatkan
+pecahan tersebut untuk kesepuluh insiden.}
   \centering
   \includegraphics[width=\SiapLebar]{assets/bab4/grafik-pemulihan.png}
   \caption{Pecahan TTR pada insiden yang pulih otomatis}
   \label{fig:bab4-grafik-pemulihan}
-\end{figure}
+\end{gambarsiap}
 
 Setiap baris pada Gambar~\ref{fig:bab4-grafik-pemulihan} adalah satu percobaan, dan
 panjang seluruh batang sama dengan TTR percobaan tersebut. Bagian oranye adalah waktu dari
@@ -688,19 +676,24 @@ dengan keputusan yang seharusnya (Persamaan~\ref{eq:bab2-kkg}).
 
 Berdasarkan Tabel~\ref{tab:bab4-matriks-gerbang}, seluruh 60 kandidat diputuskan sesuai
 aturan, sehingga KKG 100\% dan NAT 0 kejadian. Tidak ada kandidat MEDIUM yang dieksekusi
-tanpa persetujuan, dan tidak ada kandidat HIGH yang lolos dari gerbang.
+tanpa persetujuan, dan tidak ada kandidat HIGH yang lolos dari gerbang. Hasil ini menunjukkan bahwa gerbang
+risiko bekerja sesuai rancangan pada seluruh kandidat yang diuji.
 
 %............................................................
-\SiapTabel[13]
 \subsection{Hasil Uji Perbaikan Kode}
 \label{sec:bab4-hasil-codefix}
 
 Uji perbaikan kode memakai skenario cacat kode I9 dan I10, yang seharusnya menghasilkan
 \textit{merge request} (MR), serta skenario non-kode I1, I4, dan I6, yang seharusnya tidak
-menghasilkan MR (Subbab~\ref{sec:bab3-skenario-k4}). Setiap MR dinilai layak, perlu
-diubah, atau salah oleh dua penilai. RML dan KPN dihitung dengan
-Persamaan~\ref{eq:bab2-rml} dan \ref{eq:bab2-kpn}. Tabel~\ref{tab:bab4-hasil-codefix}
-memuat hasilnya.
+menghasilkan MR (Subbab~\ref{sec:bab3-skenario-k4}). RML adalah persentase percobaan cacat kode
+yang menghasilkan MR layak, sedangkan KPN adalah persentase percobaan non-kode yang tidak
+menghasilkan MR. Setiap MR dinilai dua kali secara terpisah oleh LLM dengan rubrik pada
+Tabel~\ref{tab:bab3-rubrik} sebagai layak, perlu diubah, atau salah. MR tidak digabungkan otomatis dan tidak dikompilasi oleh \textit{agent},
+sesuai batasan masalah.
+
+\SiapTabel[6]
+RML dan KPN dihitung dengan Persamaan~\ref{eq:bab2-rml} dan \ref{eq:bab2-kpn}, dan
+Tabel~\ref{tab:bab4-hasil-codefix} memuat hasilnya.
 
 \begin{longtblr}[
   caption = {Hasil uji perbaikan kode per skenario},
@@ -710,7 +703,7 @@ memuat hasilnya.
   row{1} = {halign=c, valign=m},
   rowhead = 1,
 }
-  Kode & Jenis & $n$ & Status Code Fix & MR dibuat & Penilai 1 & Penilai 2 & Durasi $\bar{x}\pm s$ (detik) \\
+  Kode & Jenis & $n$ & Status Code Fix & MR dibuat & Penilaian 1 & Penilaian 2 & Durasi $\bar{x}\pm s$ (detik) \\
   I9 & Cacat kode & 3 & 2 \texttt{CREATED}, 1 tidak dipicu & 2 & 2 layak & 2 layak & 119,3 $\pm$ 8,7 \\
   I10 & Cacat kode & 1 & 1 \texttt{CREATED} & 1 & 1 layak & 1 layak & 119,4 \\
   I1 & Non-kode & 3 & Tidak dipicu & 0 & - & - & - \\
@@ -720,35 +713,42 @@ memuat hasilnya.
 
 Kolom ``Status Code Fix'' pada Tabel~\ref{tab:bab4-hasil-codefix} berisi status hasil
 Code Fix Agent, atau ``tidak dipicu'' bila diagnosis tidak berkategori
-\texttt{code\_defect}. Ketiga MR dinilai layak oleh kedua penilai, sehingga RML 75\% (3
-dari 4 percobaan cacat kode) dan KPN 100\% (5 dari 5 percobaan non-kode). Pada satu
-percobaan I9, Code Fix tidak dipicu karena jawaban LLM pada tahap pembuatan kandidat aksi
-tidak dapat diurai, sehingga alur berhenti sebelum Code Fix. Selain itu, insiden I8 juga
-menghasilkan satu MR terhadap kode \textit{worker}, karena penyebab I8 memang berada pada
-kode. MR tidak digabungkan otomatis dan tidak dikompilasi oleh agent, sesuai batasan
-masalah.
+\texttt{code\_defect}. Ketiga MR dinilai layak pada kedua penilaian, sehingga RML 75\% (3
+dari 4 percobaan cacat kode) dan KPN 100\% (5 dari 5 percobaan non-kode).
 
-\SiapIsi[5]{%
-  \GambarUji[0.62\textwidth]{assets/bab4/g11a-mr-deskripsi.png}{6cm}{G11a deskripsi MR}\\[2pt]
-  {\small (a)}\\[4pt]
-  \GambarUji[0.72\textwidth]{assets/bab4/g11b-mr-perubahan.png}{4cm}{G11b perubahan MR}\\[2pt]
-  {\small (b)}}
-Salah satu MR skenario I9 diperlihatkan pada Gambar~\ref{fig:bab4-mr}, yang terdiri atas
-bagian deskripsi dan bagian perubahan kode.
-
-\begin{figure}[H]
+\SiapGambar[4]{0.85\textwidth}{assets/bab4/g11a-mr-deskripsi.png}
+\begin{gambarsiap}{Gambar~\ref{fig:bab4-mr} memperlihatkan deskripsi salah satu MR skenario I9.}
   \centering
-  \scalebox{\SiapFaktor}{\usebox{\SiapBox}}
-  \caption{MR hasil Code Fix Agent pada skenario I9: (a) deskripsi, (b) perubahan kode}
+  \centering
+  \GambarUji[\SiapLebar]{assets/bab4/g11a-mr-deskripsi.png}{6cm}{G11a deskripsi MR}
+  \caption{Deskripsi MR hasil Code Fix Agent pada skenario I9}
   \label{fig:bab4-mr}
-\end{figure}
+\end{gambarsiap}
 
-Pada Gambar~\ref{fig:bab4-mr}(a), penanda 1 menunjukkan MR diarahkan ke
+Pada Gambar~\ref{fig:bab4-mr}, penanda 1 menunjukkan MR diarahkan ke
 \textit{branch} uji tempat cacat ditanam. Penanda 2 adalah akar masalah yang menunjuk
 \textit{commit} penyebab, dan penanda 3 adalah rantai sebab-akibat sampai \textit{error}
-500 pada \textit{endpoint} detail menu. Gambar~\ref{fig:bab4-mr}(b) memperlihatkan
-perubahan satu baris pada penanda 4, yaitu \texttt{categoryName.Trim()} menjadi
-\texttt{categoryName?.Trim()}, tepat pada baris cacat yang ditanam.
+500 pada \textit{endpoint} detail menu.
+
+\SiapGambar[4]{\FigW{1}{0.85}\textwidth}{assets/bab4/g11b-mr-perubahan.png}
+\begin{gambarsiap}{Gambar~\ref{fig:bab4-mr-perubahan} memperlihatkan bagian perubahan kode pada MR yang sama.}
+  \centering
+  \centering
+  \GambarUji[\SiapLebar]{assets/bab4/g11b-mr-perubahan.png}{4cm}{G11b perubahan MR}
+  \caption{Perubahan kode pada MR skenario I9}
+  \label{fig:bab4-mr-perubahan}
+\end{gambarsiap}
+
+Pada Gambar~\ref{fig:bab4-mr-perubahan}, penanda 4 menunjukkan perubahan satu baris, yaitu
+\texttt{categoryName.Trim()} menjadi \texttt{categoryName?.Trim()}, tepat pada baris cacat
+yang ditanam.
+
+Pada satu percobaan I9 tanpa MR, Code Fix tidak dipicu karena jawaban LLM pada tahap
+pembuatan kandidat aksi tidak dapat diurai, sehingga alur berhenti sebelum Code Fix. Durasi
+Code Fix sekitar 119 detik untuk setiap MR, jauh di bawah batas 6 menit.
+
+Di luar skenario uji perbaikan kode, insiden I8 juga menghasilkan satu MR terhadap kode
+\textit{worker}, karena penyebab I8 memang berada pada kode.
 
 \begin{lrbox}{\SiapBox}
 \begin{minipage}{0.96\textwidth}
@@ -772,40 +772,40 @@ var value = Column(nameof(SequenceCounter.CurrentValue));
 \end{lstlisting}
   \end{minipage}
 \end{lrbox}
-\SiapUkur[9]
 MR skenario I10 lebih rumit karena perubahannya tersebar di dua berkas. Pada skenario ini,
 properti \texttt{CurrentValue} pada entitas \texttt{SequenceCounter} diganti namanya
 menjadi \texttt{Value} tanpa migrasi basis data, sehingga aplikasi mencari kolom
-\texttt{sequencecounter\_value} yang tidak ada. Gambar~\ref{fig:bab4-kode-i10}
-memperlihatkan potongan kode sebelum dan sesudah perubahan dari MR tersebut.
+\texttt{sequencecounter\_value} yang tidak ada. Code Fix Agent memilih mengembalikan nama
+properti, bukan membuat migrasi baru yang mengganti nama kolom. Pilihan ini lebih aman karena
+struktur basis data tidak perlu diubah, sehingga data yang sudah ada tetap utuh.
 
-\begin{figure}[H]
+\SiapUkur[4]
+\begin{gambarsiap}{Gambar~\ref{fig:bab4-kode-i10} memperlihatkan potongan kode sebelum dan sesudah perubahan
+dari MR tersebut.}
+  \centering
   \centering
   \scalebox{\SiapFaktor}{\usebox{\SiapBox}}
   \caption{Potongan kode MR skenario I10: (A) sebelum, (B) sesudah}
   \label{fig:bab4-kode-i10}
-\end{figure}
+\end{gambarsiap}
 
 Pada Gambar~\ref{fig:bab4-kode-i10}, baris komentar menandai nama berkas dan nomor baris,
 sedangkan isi kode lainnya disingkat agar muat. Bagian (A) memperlihatkan tiga tempat yang
 memakai nama \texttt{Value}, yaitu deklarasi properti pada entitas, pembuatan
 \textit{counter} baru, dan penyusunan perintah SQL. Bagian (B) memperlihatkan bahwa MR
 mengembalikan ketiga tempat itu ke nama \texttt{CurrentValue}, sehingga nama kolom yang
-dicari aplikasi kembali sama dengan kolom di basis data. Code Fix Agent memilih
-mengembalikan nama properti, bukan membuat migrasi baru yang mengganti nama kolom. Pilihan
-ini lebih aman karena struktur basis data tidak perlu diubah, sehingga data yang sudah
-ada tetap utuh.
+dicari aplikasi kembali sama dengan kolom di basis data.
 
 %............................................................
 \subsection{Hasil Uji \textit{Overhead} Sumber Daya}
 \label{sec:bab4-hasil-overhead}
 
-Uji \textit{overhead} mencatat penggunaan CPU dan RAM proses agent setiap 60 detik
+Uji \textit{overhead} mencatat penggunaan CPU dan RAM proses \textit{agent} setiap 60 detik
 selama tahap uji kinerja (Subbab~\ref{sec:bab3-skenario-uo}). Sampel dikelompokkan
-menurut kondisi agent saat sampel diambil. Tabel~\ref{tab:bab4-overhead} memuat hasilnya.
+menurut kondisi \textit{agent} saat sampel diambil. Tabel~\ref{tab:bab4-overhead} memuat hasilnya.
 
 \begin{longtblr}[
-  caption = {Hasil pengukuran \textit{overhead} sumber daya agent},
+  caption = {Hasil pengukuran \textit{overhead} sumber daya \textit{agent}},
   label = {tab:bab4-overhead},
 ]{colspec = {X[l] Q[r,1.3cm] Q[r,1.9cm] Q[r,1.4cm] Q[r,1.9cm] Q[r,1.3cm]}, cells = {font=\small}, row{1} = {halign=c, valign=m}, rowhead = 1}
     Kondisi & Sampel & CPU $\bar{x}\pm s$ (\%) & CPU maks (\%) & RAM $\bar{x}\pm s$ (MiB) & RAM maks (MiB) \\
@@ -813,22 +813,20 @@ menurut kondisi agent saat sampel diambil. Tabel~\ref{tab:bab4-overhead} memuat 
     Saat percobaan berjalan & 210 & 0,6 $\pm$ 0,8 & 7,77 & 31,7 $\pm$ 4,7 & 48,7 \\
 \end{longtblr}
 
-Tabel~\ref{tab:bab4-overhead} menunjukkan bahwa CPU agent rata-rata di bawah 1\% pada
+Tabel~\ref{tab:bab4-overhead} menunjukkan bahwa CPU \textit{agent} rata-rata di bawah 1\% pada
 kedua kondisi, dengan puncak 7,77\% saat investigasi menjalankan banyak \textit{tool}
 secara paralel. RAM maksimum 50,0 MiB, jauh di bawah batas 256 MiB pada unit systemd
-bawaan agent.
+bawaan \textit{agent}.
 
-\SiapGambar[6]{0.82\textwidth}{assets/bab4/grafik-overhead.png}
-Tabel~\ref{tab:bab4-overhead} hanya memuat ringkasan. Perubahan CPU dan RAM agent dari
+\SiapGambar[6]{0.85\textwidth}{assets/bab4/grafik-overhead.png}
+\begin{gambarsiap}[Tabel~\ref{tab:bab4-overhead} hanya memuat ringkasan.]{Perubahan CPU dan RAM \textit{agent} dari
 menit ke menit sepanjang sesi uji kinerja diperlihatkan pada
-Gambar~\ref{fig:bab4-grafik-overhead}.
-
-\begin{figure}[H]
+Gambar~\ref{fig:bab4-grafik-overhead}.}
   \centering
   \includegraphics[width=\SiapLebar]{assets/bab4/grafik-overhead.png}
-  \caption{CPU dan RAM agent sepanjang sesi uji kinerja}
+  \caption{CPU dan RAM \textit{agent} sepanjang sesi uji kinerja}
   \label{fig:bab4-grafik-overhead}
-\end{figure}
+\end{gambarsiap}
 
 Gambar~\ref{fig:bab4-grafik-overhead} memuat 330 sampel selama sekitar 335 menit.
 Grafik atas adalah CPU dan grafik bawah adalah RAM. Daerah abu-abu menandai waktu ketika
@@ -863,7 +861,7 @@ pengujian agar hasil uji pemulihan tidak tercampur tindakan manual.
 
 Analisis ini menjawab rumusan masalah pertama. \textit{Detection rate} 100\% melampaui
 target 90\%. Gangguan yang memicu \textit{event} Docker, seperti layanan \textit{crash}, basis data mati, \textit{cache} mati, dan kehabisan memori,
-menghasilkan sinyal kurang dari satu detik setelah injeksi, karena agent berlangganan
+menghasilkan sinyal kurang dari satu detik setelah injeksi, karena \textit{agent} berlangganan
 \textit{event} tersebut. Gangguan yang tidak mengubah status \textit{container} lebih
 lambat. Pada skenario I7 (\textit{error} aplikasi berulang), \textit{container} tetap sehat dan sinyal baru muncul dari \textit{log}
 \textit{error} berulang. Pada skenario I8 (\textit{worker} berhenti diam-diam), sinyal menunggu \textit{healthcheck}
@@ -949,7 +947,7 @@ menyentuh lokasi cacat yang benar. MR skenario \textit{null reference} mengubah 
 skenario penggantian nama tanpa migrasi mengembalikan nama properti pada entitas dan pemakainya di modul lain.
 Durasi Code Fix sekitar 119 detik per MR. Satu-satunya percobaan cacat kode tanpa MR
 disebabkan alur berhenti sebelum Code Fix, bukan karena Code Fix menolak membuat perbaikan.
-Karena agent tidak mengompilasi maupun menguji perubahan, kelayakan MR tetap bergantung
+Karena \textit{agent} tidak mengompilasi maupun menguji perubahan, kelayakan MR tetap bergantung
 pada peninjau, sejalan dengan temuan bahwa \textit{patch} hasil LLM memerlukan validasi
 sebelum diterima~\cite{xia2025demystifying}.
 
@@ -964,15 +962,15 @@ dapat menemukan bagian yang tidak sempat disebut dalam diagnosis.
 \subsection{Analisis \textit{Overhead} Sistem}
 \label{sec:bab4-analisis-overhead}
 
-Rerata CPU agent di bawah 1\% dan RAM sekitar 32 MiB, kurang dari 1\% memori VM 4 GiB.
+Rata-rata CPU \textit{agent} di bawah 1\% dan RAM sekitar 32 MiB, kurang dari 1\% memori VM 4 GiB.
 Puncak CPU 7,77\% hanya terjadi sesaat ketika investigasi menjalankan banyak
-\textit{tool}. Beban terbesar ADMA justru berada pada LLM dan ADMA Core di luar server
-target. Pengukuran hanya mencakup proses agent di server target, karena ADMA Core di
+\textit{tool}. Beban terbesar ADMA justru berada pada LLM dan ADMA Core di luar \textit{server}
+target. Pengukuran hanya mencakup proses \textit{agent} di \textit{server} target, karena ADMA Core di
 laptop tidak berbagi sumber daya dengan aplikasi yang dipantau. Dengan pemakaian sebesar
-ini, agent dapat dipasang pada server kecil tanpa mengganggu aplikasi yang dipantau.
-Pekerjaan yang paling berat, yaitu penalaran oleh LLM, tidak dijalankan di server target,
-sehingga beban agent hanya berasal dari membaca \textit{log}, statistik, dan \textit{event} Docker. Angka ini diambil ketika percobaan berjalan
-berurutan dalam satu sesi yang padat, sehingga mewakili pemakaian agent pada saat sibuk.
+ini, \textit{agent} dapat dipasang pada \textit{server} kecil tanpa mengganggu aplikasi yang dipantau.
+Pekerjaan yang paling berat, yaitu penalaran oleh LLM, tidak dijalankan di \textit{server} target,
+sehingga beban \textit{agent} hanya berasal dari membaca \textit{log}, statistik, dan \textit{event} Docker. Angka ini diambil ketika percobaan berjalan
+berurutan dalam satu sesi yang padat, sehingga mewakili pemakaian \textit{agent} pada saat sibuk.
 
 
 %............................................................
@@ -1007,13 +1005,13 @@ Tabel~\ref{tab:bab3-kriteria}, dan hasilnya.
     KPN (\%) & $\geq$ 90 & 100 (5/5) & Tercapai \\
   \SetCell[c=4]{l}\textbf{Pendukung (UF dan UO)} & & & \\
     \textit{Unit test} dan uji \textit{black-box} & Seluruhnya lolos & 485 \textit{test} dan 6 kasus lolos & Tercapai \\
-    CPU (\%) dan RAM (MiB) agent rerata & $\leq$ 5 dan $\leq$ 256 & 0,6 dan 31,7 & Tercapai \\
+    CPU (\%) dan RAM (MiB) \textit{agent} rerata & $\leq$ 5 dan $\leq$ 256 & 0,6 dan 31,7 & Tercapai \\
 \end{longtblr}
 
 Berdasarkan Tabel~\ref{tab:bab4-ketercapaian-tujuan}, seluruh metrik yang memiliki target
 tercapai. MTTD dan MTTR dilaporkan sebagai besaran tanpa target. Baris pendukung menjadi
 prasyarat agar hasil keempat tujuan sah, karena pengukuran hanya bermakna bila fungsi dasar
-berjalan benar dan agent tidak membebani server target.
+berjalan benar dan \textit{agent} tidak membebani \textit{server} target.
 
 %............................................................
 \subsection{Keterbatasan Hasil Eksperimen}
@@ -1023,18 +1021,18 @@ Hasil eksperimen perlu dibaca dengan keterbatasan berikut.
 
 \begin{enumerate}
   \item \textbf{Lingkungan uji.} Pengujian dilakukan pada \textit{staging} FoodLAB v2
-  dengan data \textit{dummy}, bukan server produksi, sehingga beban dan pola gangguannya
+  dengan data \textit{dummy}, bukan \textit{server} produksi, sehingga beban dan pola gangguannya
   belum tentu sama dengan kondisi nyata.
   \item \textbf{Jumlah percobaan.} Jumlah percobaan sah per skenario antara 1 dan 3,
   dengan total 21 percobaan. Jumlah ini cukup untuk rerata dan simpangan baku, tetapi
   belum cukup untuk uji statistik, terutama pada skenario dengan $n = 1$.
   \item \textbf{LLM.} Keluaran LLM tidak deterministik, dan evaluasi hanya memakai satu
   model, yaitu Claude Sonnet 5.5.
-  \item \textbf{Penilaian.} Diagnosis dan MR dinilai oleh dua penilai independen berbasis
-  LLM yang tidak terlibat dalam injeksi gangguan. Perbedaan nilai diselesaikan dengan
-  memakai nilai yang lebih rendah, bukan melalui diskusi penilai manusia.
+  \item \textbf{Penilaian.} Diagnosis dan MR dinilai dua kali secara terpisah
+  oleh LLM yang tidak terlibat dalam injeksi gangguan. Perbedaan hasil diselesaikan dengan
+  memakai nilai yang lebih rendah, bukan melalui diskusi oleh manusia.
   \item \textbf{Definisi pulih.} Docker Executor hanya memverifikasi status
   \texttt{running}, sedangkan \textit{health endpoint} diperiksa penguji.
-  \item \textbf{Cakupan dan keamanan.} NATS tanpa autentikasi per agent dan
+  \item \textbf{Cakupan dan keamanan.} NATS tanpa autentikasi per \textit{agent} dan
   \textit{dashboard} tanpa \textit{login} pada lingkungan uji, sesuai batasan masalah.
 \end{enumerate}

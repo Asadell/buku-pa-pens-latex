@@ -11,34 +11,29 @@
 \addcontentsline{toc}{chapter}{ABSTRAK}
 \thispagestyle{fancy}
 
-Gangguan pada layanan \textit{backend} berbasis \textit{container} masih dideteksi,
-didiagnosis, dan dipulihkan oleh operator. Pada FoodLAB,
-aplikasi pemesanan makanan civitas PENS yang dikembangkan secara estafet, insiden
-ditelusuri dan diperbaiki secara manual, sedangkan pemeriksaan kesehatan
-\textit{container} tidak mampu menunjukkan \textit{worker} latar belakang yang berhenti.
+Gangguan layanan \textit{backend} berbasis \textit{container} masih ditangani manual oleh operator. Pada FoodLAB, aplikasi
+pemesanan makanan sivitas PENS yang dikembangkan secara estafet, pemeriksaan kesehatan
+\textit{container} juga tidak dapat menunjukkan \textit{worker} latar belakang yang berhenti.
 Proyek akhir ini mengembangkan \textit{Agentic DevOps Monitoring Agents} (ADMA), sistem
 agen pemantauan berbasis \textit{Large Language Model} (LLM) yang berjalan langsung di
 \textit{host} Docker. Empat agen persepsi mendeteksi gangguan dari metrik basis data,
-log, sumber daya, dan aktivitas komponen. Sinyal yang berkaitan dikorelasikan, disaring
-oleh Pre-Filter berbasis aturan, lalu diinvestigasi oleh LLM menggunakan \textit{tool}
-diagnostik, dan setiap klaim diagnosis divalidasi terhadap bukti hasil \textit{tool}.
-Aksi pemulihan melewati gerbang risiko berlapis yang ditetapkan kode, sehingga hanya aksi
-berisiko rendah dengan diagnosis tervalidasi yang dieksekusi otomatis, sedangkan aksi
-lain memerlukan persetujuan operator atau diblokir. Untuk cacat kode sumber, Code Fix
-Agent menyusun \textit{merge request} yang ditinjau manusia. Pengujian menggunakan injeksi
-gangguan terkontrol
-pada lingkungan \textit{staging} FoodLAB v2 di mesin virtual dengan Claude Sonnet 5.5
-sebagai LLM. Hasil pengujian menunjukkan bahwa ADMA mendeteksi seluruh 17 gangguan yang
-diinjeksikan dengan MTTD 88,1 detik dan mendiagnosis akar masalah dengan tepat pada 16 dari
-21 insiden, atau akurasi 76,2\%. Diagnosis dinilai oleh dua penilai independen dengan rubrik yang sama, dan kedua
-penilai memberi nilai yang sama pada 85,7\% diagnosis. Pemulihan otomatis berhasil pada 10 dari 10 insiden yang
-layak dipulihkan otomatis dengan MTTR 94,5 detik, dan seluruh 60 kandidat aksi diputuskan
-sesuai aturan gerbang tanpa aksi tidak aman yang tereksekusi. Code Fix Agent menghasilkan
-\textit{merge request} layak pada 3 dari 4 percobaan cacat kode dan tidak membuat
-\textit{merge request} pada seluruh percobaan non-kode, dengan pemakaian sumber daya agent
-rerata 0,6\% CPU dan 31,7 MiB RAM. Hasil tersebut menunjukkan bahwa ADMA mampu mempercepat
-penanganan gangguan \textit{backend} FoodLAB sekaligus menjaga aksi berisiko tetap di
-bawah kendali operator.
+\textit{log}, sumber daya, dan aktivitas komponen. Sinyal yang berkaitan dikorelasikan dan
+disaring dengan aturan, lalu diinvestigasi oleh LLM dengan \textit{tool} diagnostik. Setiap
+klaim diagnosis divalidasi terhadap bukti hasil \textit{tool}. Gerbang risiko berlapis hanya
+menjalankan otomatis aksi berisiko rendah dengan diagnosis tervalidasi, sedangkan aksi lain
+menunggu persetujuan operator atau diblokir. Untuk cacat kode sumber, Code Fix Agent
+menyusun \textit{merge request} yang ditinjau manusia. Pengujian memakai injeksi gangguan
+terkontrol pada lingkungan \textit{staging} FoodLAB v2 di \textit{virtual machine} dengan
+Claude Sonnet 5.5 sebagai LLM. ADMA mendeteksi seluruh 17 gangguan dengan \textit{Mean Time
+to Detect} (MTTD) 88,1 detik. Akar masalah didiagnosis tepat pada 16 dari 21 insiden
+(akurasi 76,2\%). Ketepatan diagnosis dinilai dua kali secara terpisah oleh LLM dengan rubrik yang sama,
+dan kedua penilaian memberi hasil yang sama pada 85,7\% diagnosis. Pemulihan otomatis
+berhasil pada 10 dari 10 insiden yang layak dengan \textit{Mean Time to
+Recovery} (MTTR) 94,5 detik. Seluruh 60 kandidat aksi diputuskan sesuai aturan gerbang tanpa aksi tidak aman. Code Fix Agent menghasilkan \textit{merge request} layak
+pada 3 dari 4 percobaan cacat kode dan tidak membuat \textit{merge request} pada percobaan
+non-kode. Pemakaian sumber daya \textit{agent} rerata 0,6\% CPU dan 31,7 MiB RAM. Hasil ini
+menunjukkan bahwa ADMA dapat menangani gangguan \textit{backend} FoodLAB secara otomatis sambil menjaga aksi berisiko tetap di bawah
+kendali operator.
 
 \vspace{0.5cm}
 \noindent\textbf{Kata Kunci:} \textit{AIOps}, \textit{root cause analysis},

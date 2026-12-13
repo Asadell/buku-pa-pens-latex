@@ -37,11 +37,11 @@ Dua ukuran yang lazim digunakan untuk menilai kecepatan penanganan insiden adala
 dan \textit{Mean Time to Recovery} (MTTR), yaitu rata-rata waktu sampai layanan
 pulih~\cite{grottke2016recovery}. Untuk menekan kedua ukuran tersebut,
 sistem perlu memiliki \textit{observability}, yaitu kemampuan memahami kondisi internal
-sistem dari log, metrik, dan \textit{trace}-nya~\cite{usman2022survey}. Sistem juga perlu
+sistem dari \textit{log}, metrik, dan \textit{trace}-nya~\cite{usman2022survey}. Sistem juga perlu
 memiliki kemampuan \textit{self-healing}, yaitu kemampuan mendeteksi, mendiagnosis, dan memulihkan
 kegagalannya sendiri~\cite{wong2022selfadaptive}.
 
-Kondisi tersebut juga dihadapi FoodLAB, aplikasi pemesanan makanan untuk civitas
+Kondisi tersebut juga dihadapi FoodLAB, aplikasi pemesanan makanan untuk sivitas
 akademika Politeknik Elektronika Negeri Surabaya (PENS)~\cite{yulanda2025refactoring}.
 FoodLAB dikembangkan secara estafet oleh beberapa generasi mahasiswa, padahal pergantian
 pengembang membuat pengetahuan tentang sistem ikut hilang dan menurunkan kualitas
@@ -52,7 +52,7 @@ kerumitannya, karena kerumitan itu hanya berpindah ke bagian kode yang baru
 dibuat~\cite{saadah2026detecting}.
 FoodLAB v2 ditulis ulang dengan ASP.NET Core 9 dan berjalan sebagai beberapa
 \textit{container} Docker, sementara FoodLAB v1 berbasis Laravel masih melayani pengguna.
-Penulis mengelola server FoodLAB sebagai DevOps, sehingga masalah pada proyek akhir ini
+Penulis mengelola \textit{server} FoodLAB sebagai \textit{DevOps}, sehingga masalah pada proyek akhir ini
 berasal dari kebutuhan operasional yang dihadapi langsung.
 
 % Temuan operasional FoodLAB adalah pengalaman langsung penulis, sengaja tanpa sitasi.
@@ -62,7 +62,7 @@ Layanan \textit{email} SMTP FoodLAB beberapa kali berhenti karena akun \textit{e
 pada 17 November 2026 saat kegiatan PENSASI, setelah peserta melaporkan tidak dapat
 melakukan registrasi akun, dan akun tersebut harus diaktifkan kembali secara manual. Pada FoodLAB v2, gangguan
 serupa terjadi pada 27 November 2026, ketika versi \textit{backend} baru dengan struktur tabel basis data yang sudah diubah terpasang
-otomatis di server \textit{staging}, padahal basis data di server tersebut masih memakai
+otomatis di \textit{server} \textit{staging}, padahal basis data di \textit{server} tersebut masih memakai
 struktur lama. Akibatnya, \textit{container} API terus mengulang proses \textit{restart} sampai
 diperbaiki secara manual, dan pola yang sama terulang pada 7 Desember 2026. Kejadian ini sejalan
 dengan temuan bahwa pembaruan perangkat lunak pada sistem yang sedang berjalan rawan gagal
@@ -71,7 +71,7 @@ pemeriksaan kesehatan
 (\textit{health check}) \textit{container} API FoodLAB v2 hanya memeriksa apakah
 \textit{port} layanan terbuka. Akibatnya, \textit{worker} latar belakang yang berhenti di dalam proses API tidak
 mengubah status \textit{container} yang tetap tercatat sehat.
-Log dan peringatan yang tersedia juga belum memberikan diagnosis, sehingga penelusuran
+\textit{Log} dan peringatan yang tersedia juga belum memberikan diagnosis, sehingga penelusuran
 akar masalah dan pemulihan tetap dikerjakan manual~\cite{usman2022survey}.
 
 Beberapa pendekatan sudah tersedia untuk mengurangi kerja manual tersebut, tetapi
@@ -82,36 +82,34 @@ sudah diantisipasi sebelumnya~\cite{liang2023self}. Pendekatan
 membutuhkan data historis dan label insiden yang memadai, serta menghadapi tantangan
 adopsi di lingkungan industri~\cite{diazdearcaya2024joint}.
 \textit{Large Language Model} (LLM) membuka peluang baru untuk \textit{Root Cause
-Analysis} (RCA) karena mampu membaca log, metrik, dan konteks insiden dalam bahasa
+Analysis} (RCA) karena mampu membaca \textit{log}, metrik, dan konteks insiden dalam bahasa
 alami~\cite{zhang2025aiops}. Namun,
 evaluasi RCA berbasis LLM yang dilaporkan umumnya menggunakan insiden dari layanan
 \textit{cloud} berskala besar, bukan dari sistem kecil yang dijalankan dengan Docker pada
 satu \textit{host}~\cite{zhang2025aiops}. Selain
-itu, memasukkan seluruh log dan metrik ke dalam satu \textit{prompt} memperpanjang
+itu, memasukkan seluruh \textit{log} dan metrik ke dalam satu \textit{prompt} memperpanjang
 konteks yang harus diproses, padahal kemampuan LLM memanfaatkan informasi yang relevan
 menurun pada konteks yang panjang~\cite{liu2024lost}. LLM juga dapat menghasilkan
 halusinasi, yaitu keluaran yang tampak meyakinkan tetapi tidak didukung
 data~\cite{ji2023survey}. Oleh karena itu, aksi pemulihan yang diserahkan sepenuhnya kepada keputusan LLM tanpa
-pengaman dan tanpa keterlibatan manusia berisiko menimbulkan kerusakan baru pada sistem
-yang sedang dipulihkan~\cite{yao2024survey}.
+pengaman dan tanpa keterlibatan manusia berisiko memperparah gangguan
+yang sedang ditangani~\cite{yao2024survey}.
 
 Berdasarkan kondisi tersebut, proyek akhir ini mengembangkan \textit{Agentic DevOps
 Monitoring Agents} (ADMA), sistem agen pemantauan berbasis LLM yang
 berjalan langsung di \textit{host} Docker tempat \textit{backend} FoodLAB
 beroperasi~\cite{wang2024survey}.
-ADMA mendeteksi gangguan dari metrik, log, dan sumber daya \textit{container} untuk
+ADMA mendeteksi gangguan dari metrik, \textit{log}, dan sumber daya \textit{container} untuk
 meningkatkan \textit{observability} sistem~\cite{soldani2023anomaly}.
 Akar masalah didiagnosis melalui investigasi bertahap dengan pemanggilan alat, dan
 setiap klaim diagnosis divalidasi terhadap bukti telemetri untuk menekan
 halusinasi~\cite{huang2025survey}. Aksi pemulihan disaring oleh gerbang
-risiko berlapis yang ditetapkan oleh kode program, bukan oleh LLM, sehingga hanya aksi
-berisiko rendah yang dieksekusi otomatis dan aksi yang lebih berisiko menunggu
-persetujuan operator~\cite{mosqueirarey2023human}. Untuk gangguan yang
-berakar pada cacat kode sumber, ADMA menyusun usulan perbaikan dalam bentuk
+risiko berlapis yang ditetapkan kode program, bukan LLM, sehingga hanya aksi
+berisiko rendah yang dieksekusi otomatis dan aksi lain menunggu persetujuan operator~\cite{mosqueirarey2023human}. Untuk gangguan akibat cacat kode, ADMA menyusun usulan perbaikan dalam bentuk
 \textit{merge request} (MR) yang ditinjau manusia sebelum
 digabungkan~\cite{zhang2026systematic}.
 Pengujian dilakukan dengan injeksi gangguan terkontrol pada lingkungan \textit{staging}
-FoodLAB v2 di mesin virtual dengan data \textit{dummy}~\cite{simonsson2021observability}.
+FoodLAB v2 di \textit{virtual machine} dengan data \textit{dummy}~\cite{simonsson2021observability}.
 
 \section{PERMASALAHAN}
 \label{sec:bab1-permasalahan}
@@ -150,9 +148,9 @@ Agar penelitian terfokus, proyek akhir ini menetapkan batasan masalah sebagai be
 \begin{enumerate}[label=\arabic*., leftmargin=*]
   \item Sistem dipasang pada \textit{host} Linux dengan systemd dan Docker (Docker
         Compose); lingkungan orkestrasi seperti Kubernetes tidak dicakup.
-  \item Pengujian dilakukan pada lingkungan \textit{staging} FoodLAB v2 di mesin virtual
-        yang berisi \textit{container} API ASP.NET Core, PostgreSQL, Redis, MinIO, dan web
-        admin dengan data \textit{dummy}, bukan pada server produksi yang melayani
+  \item Pengujian dilakukan pada lingkungan \textit{staging} FoodLAB v2 di \textit{virtual machine}
+        yang berisi \textit{container} API ASP.NET Core, PostgreSQL, Redis, MinIO, dan \textit{web}
+        admin dengan data \textit{dummy}, bukan pada \textit{server} produksi yang melayani
         pengguna.
   \item Gangguan dibangkitkan melalui injeksi terkontrol yang penyebabnya diketahui
         (\textit{ground truth}), sesuai katalog skenario pada
@@ -160,9 +158,8 @@ Agar penelitian terfokus, proyek akhir ini menetapkan batasan masalah sebagai be
   \item Pemantauan hanya mencakup \textit{container} yang diaktifkan pada
         \textit{dashboard}. Pada FoodLAB, \textit{container} yang dipantau hanya yang
         berawalan \texttt{foodlabv2\_}; FoodLAB v1 (Laravel dan MySQL) serta aplikasi
-        lain di server yang sama tidak dipantau.
-  \item Pemantauan metrik basis data oleh Metric Perception Agent (MPA) hanya untuk
-        PostgreSQL.
+        lain di \textit{server} yang sama tidak dipantau.
+  \item Metric Perception Agent (MPA) hanya memantau metrik basis data PostgreSQL.
   \item Aksi otomatis terbatas pada \texttt{restart}, \texttt{start}, \texttt{pause},
         dan \texttt{unpause} \textit{container}. Perubahan konfigurasi,
         \textit{scaling}, terminasi \textit{query}, dan \textit{rollback image} hanya
@@ -170,13 +167,13 @@ Agar penelitian terfokus, proyek akhir ini menetapkan batasan masalah sebagai be
         \textit{container} yang kembali berstatus \texttt{running} ditambah pemeriksaan
         \textit{health endpoint} oleh penguji.
   \item Penalaran menggunakan satu model LLM selama evaluasi utama, yaitu Claude
-        Sonnet 5.5 dari Anthropic; perbandingan antarprovider tidak termasuk evaluasi.
-  \item \textit{Merge request} hanya dibuat ke repositori GitLab yang dipetakan
-        (\textit{fork} atau \textit{branch} uji), tidak pernah digabungkan otomatis, dan
-        tidak dikompilasi atau diuji oleh agen; kelayakannya dinilai oleh peninjau
-        manusia.
+        Sonnet 5.5 dari Anthropic; perbandingan antarpenyedia LLM tidak termasuk evaluasi.
+  \item \textit{Merge request} hanya dibuat ke \textit{branch} uji pada repositori GitLab yang
+        sudah didaftarkan untuk \textit{container} tersebut, tidak pernah digabungkan otomatis,
+        dan tidak dikompilasi atau diuji oleh agen; keputusan menggabungkan tetap di tangan
+        pengembang.
   \item Autentikasi \textit{transport} NATS per agen dan proses masuk (\textit{login})
-        \textit{dashboard} berada di luar cakupan evaluasi. Log yang dikirim ke LLM
+        \textit{dashboard} berada di luar cakupan evaluasi. \textit{Log} yang dikirim ke LLM
         berasal dari akun dan data \textit{dummy}, bukan data pengguna nyata.
 \end{enumerate}
 \fi
@@ -204,9 +201,10 @@ manusia. Tujuan tersebut dirinci sejajar dengan rumusan masalah sebagai berikut:
         memulihkan gangguan secara otomatis, diukur dengan \textit{autonomous recovery
         rate}, MTTR, \textit{action success rate}, kesesuaian keputusan gerbang, dan
         jumlah aksi tidak aman yang tereksekusi.
-  \item Menerapkan Code Fix Agent agentik yang membuat \textit{merge request} untuk cacat
-        kode, diukur dengan rasio \textit{merge request} layak dan ketepatan penolakan
-        pada skenario non-kode.
+  \item Menerapkan Code Fix Agent yang menelusuri kode secara mandiri lalu membuat
+        \textit{merge request} untuk cacat
+        kode, diukur dengan rasio \textit{merge request} yang benar memperbaiki cacat serta ketepatan Code Fix Agent
+        dalam tidak membuat \textit{merge request} untuk gangguan non-kode.
 \end{enumerate}
 
 \section{MANFAAT}
@@ -227,7 +225,7 @@ produksi.
 
 \textbf{Manfaat Praktis}
 
-Bagi tim DevOps FoodLAB, ADMA mendeteksi dan mendiagnosis insiden secara otomatis
+Bagi tim \textit{DevOps} FoodLAB, ADMA mendeteksi dan mendiagnosis insiden secara otomatis
 disertai bukti, memulihkan gangguan sederhana tanpa menunggu operator, dan tetap meminta
 persetujuan untuk aksi yang berisiko. Bagi tim pengembang generasi berikutnya, riwayat
 insiden, jejak audit aksi, dan \textit{merge request} yang disertai alasan membantu

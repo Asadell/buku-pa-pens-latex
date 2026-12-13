@@ -7,6 +7,13 @@
 %============================================================
 
 \def\IsProgres{}
+% Float gambar tidak boleh muncul sebelum titik definisinya; boleh mengisi sebagian besar halaman.
+\usepackage{flafter}
+\renewcommand{\topfraction}{0.95}
+\renewcommand{\bottomfraction}{0.6}
+\renewcommand{\textfraction}{0.05}
+\renewcommand{\floatpagefraction}{0.75}
+\setcounter{topnumber}{3}\setcounter{totalnumber}{4}
 
 % Geometri: single-sided, margin PASPE-2022
 \geometry{

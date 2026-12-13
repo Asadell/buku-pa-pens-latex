@@ -40,14 +40,14 @@ sehingga \textit{action success rate} 100\%. Seluruh 60 kandidat aksi diputuskan
 aturan gerbang, dan tidak ada aksi tidak aman yang tereksekusi.
 
 Terkait tujuan keempat, Code Fix Agent menghasilkan \textit{merge request} yang dinilai
-layak oleh kedua penilai pada 3 dari 4 percobaan cacat kode, atau rasio
+layak pada kedua penilaian untuk 3 dari 4 percobaan cacat kode, atau rasio
 \textit{merge request} layak sebesar 75\%. Setiap \textit{merge request} menyentuh lokasi
 cacat yang benar. Pada 5 dari 5 percobaan non-kode,
-agent tidak membuat \textit{merge request}, sehingga ketepatan penolakan mencapai 100\%.
+\textit{agent} tidak membuat \textit{merge request}, sehingga ketepatan penolakan mencapai 100\%.
 
-Dari sisi pendukung, 275 \textit{test} engine dan 210 \textit{test} \textit{backend} lulus,
+Dari sisi pendukung, 275 \textit{test} \textit{engine} dan 210 \textit{test} \textit{backend} lulus,
 dan keenam kasus uji \textit{black-box} \textit{dashboard} lolos. Pemakaian sumber daya
-agent rerata adalah 0,6\% CPU dan 31,7 MiB RAM saat percobaan berjalan, jauh di bawah
+\textit{agent} rerata adalah 0,6\% CPU dan 31,7 MiB RAM saat percobaan berjalan, jauh di bawah
 batas 256 MiB. Seluruh metrik yang memiliki target tercapai, dengan
 catatan bahwa jumlah percobaan per skenario masih terbatas.
 
@@ -57,7 +57,7 @@ catatan bahwa jumlah percobaan per skenario masih terbatas.
 Berdasarkan keterbatasan hasil eksperimen, saran untuk pengembangan ADMA berikutnya
 adalah sebagai berikut.
 
-Pertama, pemasangan di server produksi FoodLAB sebaiknya diawali dengan mode
+Pertama, pemasangan di \textit{server} produksi FoodLAB sebaiknya diawali dengan mode
 \textit{dry-run}, agar keputusan Safety Gate dapat diamati pada gangguan nyata tanpa aksi
 yang benar-benar dieksekusi. Kedua, \textit{field} \texttt{UserId}, \texttt{ClientIp}, dan
 \texttt{TenantId} pada \textit{log} JSON FoodLAB v2 perlu disamarkan sebelum dikirim ke
@@ -67,11 +67,11 @@ Ketiga, Docker Executor perlu memeriksa \textit{health endpoint} aplikasi, misal
 \texttt{/health/workers}, sebagai syarat aksi berhasil, karena saat ini aksi dinyatakan
 berhasil cukup bila \textit{container} kembali \texttt{running}. Keempat,
 \textit{merge request} dari Code Fix Agent perlu dikompilasi dan diuji otomatis oleh
-\textit{pipeline} CI GitLab sebelum ditinjau, dan hasilnya dikembalikan ke agent sebagai
+\textit{pipeline} CI GitLab sebelum ditinjau, dan hasilnya dikembalikan ke \textit{agent} sebagai
 umpan balik.
 
 Kelima, evaluasi berikutnya perlu menambah jumlah percobaan per skenario, membandingkan
 dengan penanganan manual oleh operator, mengukur insiden palsu pada periode normal yang
 panjang, dan mengukur penghematan \textit{token} dari Pre-Filter. Keenam, autentikasi NATS
-per agent dan \textit{login} \textit{dashboard} perlu diaktifkan sebelum ADMA dipasang di
-luar jaringan uji, dengan kunci Ed25519 yang sudah ada sebagai dasar identitas agent.
+per \textit{agent} dan \textit{login} \textit{dashboard} perlu diaktifkan sebelum ADMA dipasang di
+luar jaringan uji, dengan kunci Ed25519 yang sudah ada sebagai dasar identitas \textit{agent}.

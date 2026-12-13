@@ -365,40 +365,58 @@
   \setlength{\SiapLebarL}{#2}%
   \sbox{\SiapBox}{\includegraphics[width=\SiapLebarL]{#3}}%
   \setlength{\SiapTinggiG}{\dimexpr\ht\SiapBox+\dp\SiapBox\relax}%
-  \ifdim\pagegoal<\maxdimen
+  \ifdefined\IsProgres\else\ifdim\pagegoal<\maxdimen
     \setlength{\SiapAda}{\dimexpr\pagegoal-\pagetotal-#1\baselineskip\relax}%
     \ifdim\SiapAda<\SiapTinggiG
-      \setlength{\SiapLebarL}{\dimexpr\SiapLebarL*\SiapAda/\SiapTinggiG\relax}%
-      \setlength{\SiapLebarL}{0.97\SiapLebarL}%
-      \ifdim\SiapAda>0.6\SiapTinggiG\ifdim\SiapLebarL>0.45\textwidth\else\SiapAda=\z@\fi\else\SiapAda=\z@\fi
-      \ifdim\SiapAda>\z@
-      \else
+      % kecilkan sedikit bila perlu (hitungan dalam pt), paling kecil \SiapMinLebar lebar teks
+      \setlength{\SiapLebarL}{\dimexpr\SiapLebarL*\numexpr\SiapAda/65536\relax/\numexpr\SiapTinggiG/65536\relax\relax}%
+      \setlength{\SiapLebarL}{0.98\SiapLebarL}%
+      \ifdim\SiapLebarL<\SiapMinLebar\textwidth
         \setlength{\SiapLebarL}{#2}%
         \if@nobreak\else\ifdim\dimexpr\pagegoal-\pagetotal\relax>\z@\vfil\fi\break\fi
       \fi
     \fi
-  \fi
+  \fi\fi
   \edef\SiapLebar{\the\SiapLebarL}}
 % Objek gabungan (beberapa gambar, potongan kode): isi diukur dalam \SiapBox, lalu
 % figure memakai \scalebox{\SiapFaktor}{\usebox{\SiapBox}}.
+% batas lebar minimum gambar: 0,75 x 14 cm pada buku, setara 0,68 x 15,5 cm pada progres
+\newcommand{\SiapMinLebar}{\ifdefined\IsProgres 0.68\else 0.75\fi}
 \newcommand{\SiapUkur}[1][5]{%
   \par\if@nobreak\else\penalty-100\fi
   \setlength{\SiapTinggiG}{\dimexpr\ht\SiapBox+\dp\SiapBox\relax}%
   \def\SiapFaktor{1}%
-  \ifdim\pagegoal<\maxdimen
+  \ifdefined\IsProgres\else\ifdim\pagegoal<\maxdimen
     \setlength{\SiapAda}{\dimexpr\pagegoal-\pagetotal-#1\baselineskip\relax}%
     \ifdim\SiapAda<\SiapTinggiG
-      \ifdim\SiapAda>0.75\SiapTinggiG
+      \ifdim\SiapAda>0.9\SiapTinggiG
         \edef\SiapFaktor{\strip@pt\dimexpr 0.97\dimexpr 1pt*\SiapAda/\SiapTinggiG\relax\relax}%
       \else
         \if@nobreak\else\ifdim\dimexpr\pagegoal-\pagetotal\relax>\z@\vfil\fi\break\fi
       \fi
     \fi
-  \fi}
+  \fi\fi}
 \makeatother
+% Kalimat pengantar + gambar. Buku: pengantar sebagai paragraf biasa lalu figure [H]
+% (dijaga \Siap...). Progres: pengantar ikut masuk ke dalam float, sehingga pengantar
+% dan gambar selalu satu halaman, sedangkan teks sesudahnya boleh mengisi sisa halaman.
+\newcommand{\SiapPengantar}[1]{{\setstretch{1.15}\setlength{\parindent}{0.75cm}%
+  \indent #1\par}\vspace{8pt}}
+% Argumen opsional: kalimat pembuka yang bukan rujukan gambar. Pada progres kalimat ini
+% tetap di posisinya (tidak ikut float); pada buku digabung dengan pengantar seperti biasa.
+\newenvironment{gambarsiap}[2][]{%
+  \ifdefined\IsProgres
+    \if\relax\detokenize{#1}\relax\else #1\par\fi
+    \begin{figure}[!htp]\SiapPengantar{#2}%
+  \else #1 #2\par\begin{figure}[H]\fi}{\end{figure}}
 \newcommand{\SiapIsi}[2][5]{\sbox{\SiapBox}{\begin{minipage}{\textwidth}\centering #2\end{minipage}}\SiapUkur[#1]}
 \newcommand{\SiapTinggi}[2][5]{\Needspace{\dimexpr#2+#1\baselineskip\relax}}
-\newcommand{\SiapTabel}[1][7]{\Needspace{#1\baselineskip}}
+\newcommand{\SiapTabel}[1][7]{\ifdefined\IsProgres\Needspace{\SiapSkalaTabel\dimexpr#1\baselineskip\relax}\else\Needspace{#1\baselineskip}\fi}
+% Progres berspasi 1,15 sehingga penjaga tabel (dihitung untuk spasi 1,5) diskalakan.
+\newcommand{\SiapSkalaTabel}{0.75}
+% Khusus progres: kalimat pengantar tabel dijadikan paragraf sendiri dan dijaga agar
+% satu halaman dengan tabelnya. Pada buku tidak berpengaruh.
+\newcommand{\PisahTabel}[1][7]{\ifdefined\IsProgres\par\SiapTabel[#1]\fi}
 \lstdefinestyle{kodebuku}{ basicstyle=\ttfamily\footnotesize\linespread{1}\selectfont,
   backgroundcolor=\color{white}, frame=single, rulecolor=\color{black!40}, columns=fullflexible,
   keepspaces=true, breaklines=true, breakatwhitespace=false, showstringspaces=false, numbers=left,

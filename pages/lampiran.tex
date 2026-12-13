@@ -24,14 +24,14 @@ mengarah ke repositori beserta keterangan isinya.
 % KONFIRMASI pemilik PA: pastikan ketiga repositori dapat diakses penguji.
 
 \begin{enumerate}
-  \item \textbf{ADMA Agent (engine)}:
-  \url{https://gitlab.com/adma-ecosystem/adma-engine}. Berisi agent Go yang berjalan di
-  server target, meliputi agen persepsi, Reasoner dan \textit{pipeline} RCA, Safety Gate,
+  \item \textbf{ADMA Agent (\textit{engine})}:
+  \url{https://gitlab.com/adma-ecosystem/adma-engine}. Berisi \textit{agent} Go yang berjalan di
+  \textit{server} target, meliputi agen persepsi, Reasoner dan \textit{pipeline} RCA, Safety Gate,
   Docker Executor, Code Fix Agent, klien NATS dengan \textit{outbox}, serta berkas unit
   systemd pada folder \texttt{deploy/}.
   \item \textbf{ADMA Core API}:
   \url{https://gitlab.com/adma-ecosystem/adma-core-api}. Berisi \textit{backend}
-  ASP.NET Core 9 yang menerima laporan agent lewat NATS, menyimpan data ke PostgreSQL,
+  ASP.NET Core 9 yang menerima laporan \textit{agent} lewat NATS, menyimpan data ke PostgreSQL,
   menyediakan REST API dan SignalR untuk \textit{dashboard}, serta proyek \textit{test}
   \texttt{AdmaCoreApi.Tests}.
   \item \textbf{ADMA Core Web}:
@@ -47,7 +47,7 @@ mengarah ke repositori beserta keterangan isinya.
 
 Bagian ini memuat perintah yang digunakan untuk membangkitkan setiap skenario pada
 Tabel~\ref{tab:bab3-skenario-injeksi}, agar uji coba dapat diulang. Semua perintah
-dijalankan di server target pada folder \textit{stack} FoodLAB v2. Setelah setiap
+dijalankan di \textit{server} target pada folder \textit{stack} FoodLAB v2. Setelah setiap
 percobaan, keadaan injeksi dikembalikan, misalnya \textit{image} API normal dirilis ulang,
 sebelum percobaan berikutnya dimulai.
 

@@ -9,32 +9,25 @@
 \addcontentsline{toc}{chapter}{ABSTRACT}
 \thispagestyle{fancy}
 
-\textit{Failures in container-based backend services are still detected, diagnosed,
-and recovered by operators. In FoodLAB, a food ordering
-application for the PENS academic community developed by successive student teams,
-incidents are traced and fixed manually, while container health checks cannot reveal
-background workers that have stopped. This final project develops Agentic DevOps
-Monitoring Agents (ADMA), a Large Language Model (LLM) based monitoring agent system
-that runs directly on the Docker host. Four perception agents detect failures from
+\textit{Failures in container-based backend services are still handled manually by operators. In FoodLAB, a food ordering application for the PENS
+academic community developed by successive student teams, container health checks also
+cannot reveal background workers that have stopped. This final project develops Agentic
+DevOps Monitoring Agents (ADMA), a Large Language Model (LLM) based monitoring agent
+system that runs directly on the Docker host. Four perception agents detect failures from
 database metrics, logs, resource usage, and component activity. Related signals are
-correlated, filtered by a rule-based Pre-Filter, and then investigated by the LLM using
-diagnostic tools, and every diagnostic claim is validated against tool evidence.
-Recovery actions pass through a layered risk gate defined in code, so that only
-low-risk actions backed by a validated diagnosis are executed automatically, while other
-actions require operator approval or are blocked. For source code defects, the Code Fix
-Agent prepares a merge request that is reviewed by a human. Testing uses controlled
-fault injection
-on the FoodLAB v2 staging environment in a virtual machine, with Claude Sonnet 5.5 as the
-LLM. The results show that ADMA detected all 17 injected failures with an MTTD of 88.1
-seconds and correctly diagnosed the root cause in 16 of 21 incidents, an accuracy of
-76.2\%. The diagnoses were rated by two independent raters using the same rubric, who agreed
-on 85.7\% of them. Automated recovery succeeded in 10 of 10 incidents eligible for automatic recovery
-with an MTTR of 94.5 seconds, and all 60 action candidates were decided according to the
-gate rules with no unsafe action executed. The Code Fix Agent produced an acceptable merge
-request in 3 of 4 code defect trials and created no merge request in any non-code trial,
-while the agent used on average 0.6\% CPU and 31.7 MiB of RAM. These results show that
-ADMA can speed up the handling of FoodLAB backend failures while keeping risky actions
-under operator control.}
+correlated and filtered by rules, then investigated by the LLM using diagnostic tools.
+Every diagnostic claim is validated against tool evidence. A layered risk gate only runs
+low-risk actions with a validated diagnosis automatically, while other actions wait for
+operator approval or are blocked. For source code defects, the Code Fix Agent prepares a
+merge request that is reviewed by a human. Testing uses controlled fault injection on the
+FoodLAB v2 staging environment in a virtual machine, with Claude Sonnet 5.5 as the LLM.
+ADMA detected all 17 failures with a Mean Time to Detect (MTTD) of 88.1 seconds. The root
+cause was diagnosed correctly in 16 of 21 incidents (76.2\% accuracy). Diagnosis correctness was rated twice, separately, by an LLM using the same rubric,
+and both ratings gave the same result for 85.7\% of the diagnoses. Automated recovery succeeded in 10 of 10 eligible incidents, with a Mean Time to Recovery (MTTR) of 94.5 seconds. All 60 action candidates
+were decided according to the gate rules with no unsafe action. The Code Fix Agent
+produced an acceptable merge request in 3 of 4 code defect trials and created no merge
+request in non-code trials. The agent used on average 0.6\% CPU and 31.7 MiB of RAM. These
+results show that ADMA can handle FoodLAB backend failures automatically while keeping risky actions under operator control.}
 
 \vspace{0.5cm}
 \noindent\textbf{Keywords:} \textit{AIOps, root cause analysis, large language model,
