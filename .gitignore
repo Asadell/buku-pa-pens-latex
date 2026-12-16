@@ -336,3 +336,6 @@ drawio/
 
 # Jurnal percobaan BAB 4 (FoodLAB v2): catatan langkah, perintah, dan hasil; bukan bagian buku
 jurnal-percobaan/
+
+# PDF hasil build yang nyasar ke root (hasil resmi ada di build/ dan output/)
+/main_*.pdf
