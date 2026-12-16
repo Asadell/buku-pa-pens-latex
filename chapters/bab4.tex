@@ -948,8 +948,9 @@ skenario penggantian nama tanpa migrasi mengembalikan nama properti pada entitas
 Durasi Code Fix sekitar 119 detik per MR. Satu-satunya percobaan cacat kode tanpa MR
 disebabkan alur berhenti sebelum Code Fix, bukan karena Code Fix menolak membuat perbaikan.
 Karena \textit{agent} tidak mengompilasi maupun menguji perubahan, kelayakan MR tetap bergantung
-pada peninjau, sejalan dengan temuan bahwa \textit{patch} hasil LLM memerlukan validasi
-sebelum diterima~\cite{xia2025demystifying}.
+pada peninjau. Hal ini sejalan dengan temuan bahwa \textit{patch} buatan LLM bisa lolos tes
+tetapi belum benar-benar memperbaiki cacat, sehingga tetap perlu diperiksa
+pengembang~\cite{zhang2026systematic}.
 
 Gambar~\ref{fig:bab4-kode-i10} memperlihatkan bahwa Code Fix Agent mampu mengikuti satu
 perubahan nama ke beberapa tempat sekaligus. Pada skenario ini, \textit{error} muncul di

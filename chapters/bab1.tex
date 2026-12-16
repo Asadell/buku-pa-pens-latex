@@ -20,26 +20,26 @@
 \label{sec:bab1-latar-belakang}
 
 % Aturan B1-16: setiap kalimat 1.1 bersitasi tepat satu rujukan; klaim literatur dari
-% jurnal Q1-Q2; fakta FoodLAB disitasi ke dokumen internal.
+% jurnal Q1-Q2; temuan operasional FoodLAB tanpa sitasi. Daftar referensi: plan/10.
 
-Layanan perangkat lunak saat ini umumnya dijalankan sebagai kumpulan \textit{container}
-yang saling bergantung, misalnya layanan \textit{Application Programming Interface}
-(API), basis data, \textit{cache}, dan penyimpanan objek~\cite{bentaleb2022containerization}.
+Aplikasi perangkat lunak saat ini umumnya tersusun dari banyak layanan yang saling
+berinteraksi~\cite{soldani2023anomaly}. Layanan tersebut misalnya \textit{Application Programming
+Interface} (API), basis data, \textit{cache}, dan penyimpanan objek yang masing-masing
+berjalan sebagai \textit{container}.
 Pada susunan seperti ini, gangguan di lingkungan produksi atau insiden tidak dapat
 dihindari sepenuhnya, dan siklus penanganannya, mulai dari deteksi, diagnosis, sampai
 mitigasi, masih banyak bergantung pada kerja manual tim teknis~\cite{notaro2021survey}.
-Penyebab insiden sangat beragam, sehingga waktu mitigasinya bergantung pada pengetahuan
-dan pengalaman orang yang menanganinya~\cite{wang2023understanding}.
-Kesulitan ini bertambah ketika satu kegagalan merambat ke komponen lain, karena gejala
-muncul di banyak tempat sementara akar masalahnya hanya satu~\cite{zhou2021fault}.
-Dua ukuran yang lazim digunakan untuk menilai kecepatan penanganan insiden adalah
-\textit{Mean Time to Detect} (MTTD), yaitu rata-rata waktu sampai gangguan diketahui,
-dan \textit{Mean Time to Recovery} (MTTR), yaitu rata-rata waktu sampai layanan
-pulih~\cite{grottke2016recovery}. Untuk menekan kedua ukuran tersebut,
-sistem perlu memiliki \textit{observability}, yaitu kemampuan memahami kondisi internal
+Waktu mitigasi insiden dipengaruhi oleh tingkat keparahan insiden serta keahlian dan
+pengalaman tim yang menanganinya~\cite{wang2023understanding}.
+Pada sistem yang terdiri atas banyak layanan, kesalahan di satu layanan dapat membuat
+layanan lain ikut gagal~\cite{zhou2021fault}.
+Kecepatan pemulihan biasanya diukur dengan \textit{Mean Time to Recovery} (MTTR), yaitu
+rata-rata waktu sampai layanan pulih~\cite{grottke2016recovery}. Dengan cara yang sama,
+rata-rata waktu sampai gangguan diketahui disebut \textit{Mean Time to Detect} (MTTD).
+Untuk mempercepat pemulihan, sistem perlu memiliki \textit{observability}, yaitu kemampuan memahami kondisi internal
 sistem dari \textit{log}, metrik, dan \textit{trace}-nya~\cite{usman2022survey}. Sistem juga perlu
 memiliki kemampuan \textit{self-healing}, yaitu kemampuan mendeteksi, mendiagnosis, dan memulihkan
-kegagalannya sendiri~\cite{wong2022selfadaptive}.
+kegagalannya sendiri~\cite{kephart2003vision}.
 
 Kondisi tersebut juga dihadapi FoodLAB, aplikasi pemesanan makanan untuk sivitas
 akademika Politeknik Elektronika Negeri Surabaya (PENS)~\cite{yulanda2025refactoring}.
@@ -64,60 +64,64 @@ melakukan registrasi akun, dan akun tersebut harus diaktifkan kembali secara man
 serupa terjadi pada 27 November 2026, ketika versi \textit{backend} baru dengan struktur tabel basis data yang sudah diubah terpasang
 otomatis di \textit{server} \textit{staging}, padahal basis data di \textit{server} tersebut masih memakai
 struktur lama. Akibatnya, \textit{container} API terus mengulang proses \textit{restart} sampai
-diperbaiki secara manual, dan pola yang sama terulang pada 7 Desember 2026. Kejadian ini sejalan
-dengan temuan bahwa pembaruan perangkat lunak pada sistem yang sedang berjalan rawan gagal
-dan dapat meninggalkan sistem dalam kondisi tidak layak~\cite{sun2018r2c}. Selain itu,
+diperbaiki secara manual, dan pola yang sama terulang pada 7 Desember 2026. Selain itu,
 pemeriksaan kesehatan
 (\textit{health check}) \textit{container} API FoodLAB v2 hanya memeriksa apakah
 \textit{port} layanan terbuka. Akibatnya, \textit{worker} latar belakang yang berhenti di dalam proses API tidak
 mengubah status \textit{container} yang tetap tercatat sehat.
 \textit{Log} dan peringatan yang tersedia juga belum memberikan diagnosis, sehingga penelusuran
-akar masalah dan pemulihan tetap dikerjakan manual~\cite{usman2022survey}.
+akar masalah dan pemulihan tetap dikerjakan manual. Pemantauan seperti ini hanya memberi tahu
+adanya kegagalan, tetapi tidak menjelaskan di mana dan mengapa kegagalan itu
+terjadi~\cite{usman2022survey}.
 
 Beberapa pendekatan sudah tersedia untuk mengurangi kerja manual tersebut, tetapi
 masing-masing memiliki keterbatasan~\cite{notaro2021survey}. Mekanisme
-pemulihan berbasis \textit{runbook} dan skrip otomasi hanya menangani pola kegagalan yang
-sudah diantisipasi sebelumnya~\cite{liang2023self}. Pendekatan
+pemulihan berbasis aturan yang ditulis sebelumnya hanya dapat menangani gangguan yang sudah
+pernah dikenal~\cite{johnphill2023selfhealing}. Penerapan
 \textit{Artificial Intelligence for IT Operations} (AIOps) berbasis \textit{machine learning}
-membutuhkan data historis dan label insiden yang memadai, serta menghadapi tantangan
-adopsi di lingkungan industri~\cite{diazdearcaya2024joint}.
+menghadapi tantangan data, seperti pelabelan dan terbatasnya kumpulan data, serta tantangan
+adopsi di industri~\cite{diazdearcaya2024joint}.
 \textit{Large Language Model} (LLM) membuka peluang baru untuk \textit{Root Cause
 Analysis} (RCA) karena mampu membaca \textit{log}, metrik, dan konteks insiden dalam bahasa
 alami~\cite{zhang2025aiops}. Namun,
-evaluasi RCA berbasis LLM yang dilaporkan umumnya menggunakan insiden dari layanan
-\textit{cloud} berskala besar, bukan dari sistem kecil yang dijalankan dengan Docker pada
-satu \textit{host}~\cite{zhang2025aiops}. Selain
+banyak penelitian RCA berbasis LLM menganalisis insiden dari layanan \textit{cloud} berskala
+besar, terutama di Microsoft~\cite{zhang2025aiops}. Penulis belum menemukan evaluasi serupa
+pada sistem kecil yang dijalankan dengan Docker pada satu \textit{host}. Selain
 itu, memasukkan seluruh \textit{log} dan metrik ke dalam satu \textit{prompt} memperpanjang
 konteks yang harus diproses, padahal kemampuan LLM memanfaatkan informasi yang relevan
 menurun pada konteks yang panjang~\cite{liu2024lost}. LLM juga dapat menghasilkan
 halusinasi, yaitu keluaran yang tampak meyakinkan tetapi tidak didukung
-data~\cite{ji2023survey}. Oleh karena itu, aksi pemulihan yang diserahkan sepenuhnya kepada keputusan LLM tanpa
-pengaman dan tanpa keterlibatan manusia berisiko memperparah gangguan
-yang sedang ditangani~\cite{yao2024survey}.
+data~\cite{ji2023survey}. Aplikasi berbasis LLM juga rentan terhadap \textit{prompt injection}, dan pada sebagian
+aplikasi serangan ini dapat dipakai untuk menjalankan kode apa saja di
+\textit{server}~\cite{yao2024survey}. Oleh karena itu, aksi
+pemulihan tidak boleh diserahkan sepenuhnya kepada LLM tanpa pengaman dan tanpa keterlibatan
+manusia.
 
 Berdasarkan kondisi tersebut, proyek akhir ini mengembangkan \textit{Agentic DevOps
-Monitoring Agents} (ADMA), sistem agen pemantauan berbasis LLM yang
-berjalan langsung di \textit{host} Docker tempat \textit{backend} FoodLAB
-beroperasi~\cite{wang2024survey}.
+Monitoring Agents} (ADMA), yaitu sistem agen pemantauan berbasis LLM~\cite{wang2024survey}
+yang berjalan langsung di \textit{host} Docker tempat \textit{backend} FoodLAB beroperasi.
 ADMA mendeteksi gangguan dari metrik, \textit{log}, dan sumber daya \textit{container} untuk
-meningkatkan \textit{observability} sistem~\cite{soldani2023anomaly}.
+meningkatkan \textit{observability} sistem~\cite{usman2022survey}.
 Akar masalah didiagnosis melalui investigasi bertahap dengan pemanggilan alat, dan
-setiap klaim diagnosis divalidasi terhadap bukti telemetri untuk menekan
-halusinasi~\cite{huang2025survey}. Aksi pemulihan disaring oleh gerbang
+setiap klaim diagnosis diperiksa terhadap bukti telemetri. Memeriksa setiap klaim terhadap
+sumber tepercaya adalah salah satu cara mendeteksi halusinasi~\cite{huang2025survey}. Aksi pemulihan disaring oleh gerbang
 risiko berlapis yang ditetapkan kode program, bukan LLM, sehingga hanya aksi
-berisiko rendah yang dieksekusi otomatis dan aksi lain menunggu persetujuan operator~\cite{mosqueirarey2023human}. Untuk gangguan akibat cacat kode, ADMA menyusun usulan perbaikan dalam bentuk
-\textit{merge request} (MR) yang ditinjau manusia sebelum
-digabungkan~\cite{zhang2026systematic}.
-Pengujian dilakukan dengan injeksi gangguan terkontrol pada lingkungan \textit{staging}
-FoodLAB v2 di \textit{virtual machine} dengan data \textit{dummy}~\cite{simonsson2021observability}.
+berisiko rendah yang dieksekusi otomatis dan aksi lain menunggu persetujuan operator. Pelibatan
+manusia dalam keputusan sistem seperti ini dikenal sebagai
+\textit{human-in-the-loop}~\cite{mosqueirarey2023human}. Untuk gangguan akibat cacat kode, ADMA menyusun usulan perbaikan dalam bentuk
+\textit{merge request} (MR) yang ditinjau manusia sebelum digabungkan, karena perbaikan buatan
+model masih perlu diperiksa pengembang~\cite{zhang2026systematic}.
+Keandalan ADMA diuji dengan sengaja menimbulkan gangguan pada perangkat lunak, yang disebut
+injeksi gangguan~\cite{natella2016assessing}. Pengujian ini dilakukan pada lingkungan
+\textit{staging} FoodLAB v2 di \textit{virtual machine} dengan data \textit{dummy}.
 
 \section{PERMASALAHAN}
 \label{sec:bab1-permasalahan}
 
 Uraian pada latar belakang menunjukkan empat masalah pada pengoperasian \textit{backend}
 FoodLAB. Pertama, gangguan baru diketahui ketika operator memeriksa sistem atau pengguna
-melapor. Kedua, penelusuran akar masalah dilakukan manual, padahal gejala sering muncul
-di komponen yang bukan sumbernya~\cite{zhou2021fault}. Ketiga, pemulihan sederhana
+melapor. Kedua, penelusuran akar masalah dilakukan manual. Pengembang harus memeriksa banyak
+\textit{log}, mundur dari titik gagal, untuk mencari layanan penyebabnya~\cite{zhou2021fault}. Ketiga, pemulihan sederhana
 masih menunggu operator, sedangkan otomasi tanpa pengaman dapat mengeksekusi aksi yang
 berbahaya. Keempat, cacat kode hanya dapat diperbaiki oleh pengembang yang memahami kode
 tersebut, padahal pengetahuan itu ikut berpindah ketika tim berganti. Rumusan masalah
@@ -216,8 +220,8 @@ Manfaat proyek akhir ini dibagi menjadi manfaat teoretis dan manfaat praktis.
 
 Proyek akhir ini menyediakan data empiris tentang ketepatan RCA berbasis LLM yang
 klaimnya divalidasi terhadap bukti hasil \textit{tool}, pada infrastruktur Docker satu
-\textit{host} tanpa Kubernetes. Kasus seperti ini jarang dievaluasi oleh literatur AIOps
-yang umumnya berfokus pada layanan \textit{cloud} berskala besar~\cite{zhang2025aiops}.
+\textit{host} tanpa Kubernetes. Kasus seperti ini belum banyak dievaluasi. Survei AIOps berbasis LLM
+sendiri berfokus pada kegagalan di sistem terdistribusi berskala besar~\cite{zhang2025aiops}.
 Selain itu, proyek akhir ini menyajikan rancangan gerbang risiko berlapis yang
 ditetapkan oleh kode, bukan oleh LLM, beserta hasil pengujiannya. Rancangan tersebut
 dapat dijadikan acuan oleh sistem agen lain yang mengeksekusi aksi pada sistem

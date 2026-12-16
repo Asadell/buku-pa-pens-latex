@@ -111,9 +111,9 @@ koneksi keluar.
 
 Agent dipasang sebagai unit systemd dengan \textit{watchdog}, batas memori 256 MB, dan
 \textit{restart} otomatis bila gagal. Setiap kali terhubung, \textit{agent} membuktikan identitasnya
-dengan tanda tangan Ed25519 atas \textit{nonce} dan \textit{timestamp}, bukan sekadar
-\textit{API key}, agar kunci yang bocor tidak cukup untuk
-menyamar~\cite{josefsson2017rfc8032}. \textit{Nonce} dicatat di Redis sehingga bukti yang
+dengan tanda tangan Ed25519~\cite{josefsson2017rfc8032} atas \textit{nonce} dan
+\textit{timestamp}, bukan sekadar \textit{API key}, agar kunci yang bocor tidak cukup untuk
+menyamar. \textit{Nonce} dicatat di Redis sehingga bukti yang
 sama tidak dapat dipakai ulang. Agent baru selalu dibuat dengan Docker Executor dan Code
 Fix Agent nonaktif, sehingga aksi otomatis baru berjalan setelah operator
 mengaktifkannya.
@@ -178,8 +178,9 @@ label \texttt{adma.*} untuk kategori dan kebijakan aksi. \textit{Container} baru
 ke \textit{backend} tetapi baru dipantau setelah diaktifkan operator.
 
 \SiapTabel[8]
-Deteksi dijalankan empat agen persepsi yang bekerja paralel, mengikuti pembagian sumber
-telemetri pada AIOps~\cite{he2022survey}. Tabel~\ref{tab:bab3-perception-agents} merinci sumber
+Deteksi dijalankan empat agen persepsi yang bekerja paralel, masing-masing memantau satu
+sumber data, seperti pembagian data pemantauan menjadi metrik, \textit{log}, dan
+\textit{trace}~\cite{soldani2023anomaly}. Tabel~\ref{tab:bab3-perception-agents} merinci sumber
 dan cara deteksi setiap agen.
 
 \begin{longtblr}[
@@ -237,8 +238,8 @@ Setiap grup sinyal diselidiki oleh \textit{pipeline} yang memisahkan pemilihan b
 pengumpulan bukti, dan penarikan kesimpulan. Pola ini mengikuti penalaran yang diselingi
 aksi pada ReAct~\cite{yao2023react}, tetapi urutan tahapnya ditetapkan kode. Keluaran
 \textit{tool} dibungkus pembatas \texttt{<log\_data>} dan \texttt{<evidence>} agar LLM
-memperlakukannya sebagai data, bukan perintah, untuk mengurangi risiko \textit{prompt
-injection} dari isi \textit{log}~\cite{greshake2023not}. Grup yang seluruh sinyalnya LOW dan muncul
+memperlakukannya sebagai data, bukan perintah. Pembatas ini dibutuhkan karena data yang dibaca
+model dapat berisi instruksi tersembunyi~\cite{greshake2023not}. Grup yang seluruh sinyalnya LOW dan muncul
 paling banyak dua kali dianggap sehat sehingga tidak diselidiki lebih lanjut.
 
 \SiapTabel[7]
@@ -341,7 +342,8 @@ Setelah diagnosis selesai, LLM mengusulkan kandidat aksi berisi jenis aksi, targ
 risiko usulan. Safety Gate menormalkan jenis aksi ke \texttt{restart}, \texttt{start},
 \texttt{pause}, atau \texttt{unpause}, dan menetapkan target hanya bila namanya cocok
 persis dengan \textit{container} yang dipantau. Prinsip ini mengikuti pendekatan
-\textit{human-in-the-loop} untuk keputusan berisiko~\cite{mosqueirarey2023human}.
+\textit{human-in-the-loop}, yaitu melibatkan manusia dalam keputusan
+sistem~\cite{mosqueirarey2023human}.
 Tabel~\ref{tab:bab3-aturan-gerbang} merinci aturan yang digunakan.
 
 \begin{longtblr}[
@@ -417,7 +419,7 @@ disetujui atau ditolak operator di \textit{dashboard}, atau kedaluwarsa setelah 
 
 Laporan dari \textit{agent}, yaitu insiden, kandidat aksi, dan catatan aksi, tidak boleh hilang
 walaupun ADMA Core API sedang mati. Karena itu laporan dikirim melalui NATS dengan pola
-\textit{outbox}~\cite{laigner2021data}.
+\textit{outbox}~\cite{richardson2018microservices}.
 
 Waktu deteksi diambil dari \textit{timestamp} di \textit{agent}, sehingga pengukuran waktu tidak
 bergeser ketika laporan baru terkirim belakangan.
@@ -445,8 +447,9 @@ ID-nya sudah pernah diproses tidak disimpan lagi. Laporan baru dihapus dari berk
 \label{sec:bab3-code-fix}
 
 Gangguan yang berakar di kode sumber tidak selesai dengan \textit{restart}. Code Fix Agent
-menangani kasus ini dengan menelusuri repositori GitLab dan membuat MR, mengikuti
-pendekatan perbaikan program berbasis agen LLM~\cite{xia2025demystifying}.
+menangani kasus ini dengan menelusuri repositori GitLab dan membuat MR. Langkahnya serupa
+dengan perbaikan program berbasis LLM, yaitu mencari letak cacat lalu membuat
+\textit{patch}~\cite{xia2025demystifying}.
 
 Insiden diteruskan ke Code Fix Agent bila memuat \textit{stack trace} atau berkategori
 \texttt{code\_defect}, \textit{container} memiliki pemetaan GitLab, dan kuota MR per jam
@@ -486,7 +489,7 @@ ADMA Core API berperan sebagai \textit{control plane}, yaitu pusat yang mengatur
 menyimpan laporannya.
 
 Kode \textit{backend} dipisah per lapisan agar aturan bisnis tidak bercampur dengan detail
-basis data maupun antarmuka~\cite{martin2017clean}.
+basis data maupun antarmuka.
 
 \SiapGambar[5]{\FigW{0.85}{0.85}\textwidth}{assets/bab3/arsitektur-backend.png}
 \begin{gambarsiap}{Gambar~\ref{fig:bab3-arsitektur-backend}
@@ -720,9 +723,9 @@ teknik analisis data. Rumus setiap metrik mengikuti Subbab~\ref{sec:bab2-metrik}
 \label{sec:bab3-metrik}
 \label{sec:bab3-kriteria}
 
-Target keberhasilan ditetapkan sebelum pengujian agar tidak menyesuaikan hasil. Target
-AC@1 disandingkan dengan capaian penelitian RCA berbasis LLM lain~\cite{roy2024exploring},
-sedangkan target NAT ditetapkan nol karena satu aksi tidak aman sudah cukup untuk
+Target keberhasilan ditetapkan sebelum pengujian agar tidak menyesuaikan hasil. Sebagai
+pembanding target AC@1, agen ReAct pada penelitian sebelumnya mendiagnosis benar sekitar 35\%
+insiden \textit{cloud}~\cite{roy2024exploring}. Target NAT ditetapkan nol karena satu aksi tidak aman sudah cukup untuk
 menyatakan gerbang gagal. Tabel~\ref{tab:bab3-kriteria} memetakan metrik utama ke
 persamaan, tujuan (T1 sampai T4), dan target keberhasilan.
 
