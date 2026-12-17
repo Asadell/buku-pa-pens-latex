@@ -298,7 +298,7 @@ Tabel~\ref{tab:bab3-kelompok-alat} merinci kelompok \textit{tool} investigasi ya
 \begin{longtblr}[
   caption = {Kelompok \textit{tool} investigasi ADMA},
   label = {tab:bab3-kelompok-alat},
-]{colspec = {Q[l,2.6cm] X[1.3,l] X[1,l]}, row{1} = {halign=c, valign=m}, rowhead = 1, cells = {font=\small}}
+]{colspec = {Q[l,2.6cm] X[1.3,l] X[1,l]}, row{1} = {halign=c, valign=m}, rowhead = 1}
     Kelompok & Contoh \textit{tool} & Kegunaan \\
     \textit{Container} Docker & \texttt{container\_logs}, \texttt{container\_inspect}, \texttt{container\_stats}, \texttt{docker\_events}, \texttt{docker\_network\_inspect} & Membaca \textit{log}, status, pemakaian sumber daya, dan peristiwa \textit{container} \\
     \textit{Server} (\textit{host}) & \texttt{host\_metrics}, \texttt{proc\_meminfo}, \texttt{proc\_loadavg}, \texttt{kernel\_dmesg}, \texttt{tcp\_connections} & Membaca kondisi memori, CPU, disk, jaringan, dan pesan \textit{kernel} \\
@@ -690,15 +690,15 @@ Uji deteksi menjawab rumusan masalah deteksi. Skenario I1 sampai I8 masing-masin
 dijalankan sampai 3 kali, dan setiap percobaan dicatat apakah ADMA membuat insiden serta
 berapa lama sejak injeksi. Waktu sinyal pertama diterima reasoner juga dicatat dari \textit{log}
 \textit{agent}, sehingga waktu deteksi dapat dipisahkan dari waktu investigasi.
+Skenario I9 dan I10 tidak dipakai pada uji deteksi karena keduanya dirancang untuk menguji
+diagnosis dan perbaikan kode.
 
 \subsection{Skenario Uji Diagnosis}
 \label{sec:bab3-skenario-k2}
 
 Uji diagnosis menjawab rumusan masalah diagnosis dengan skenario I1 sampai I10. Diagnosis
 dibandingkan dengan \textit{ground truth} dan dinilai dengan rubrik pada
-Tabel~\ref{tab:bab3-rubrik}. Pre-Filter aktif pada seluruh percobaan, dan jumlah
-\textit{token} masukan serta keluaran dicatat untuk setiap panggilan LLM sehingga dapat
-dijumlahkan per insiden.
+Tabel~\ref{tab:bab3-rubrik}. Pre-Filter aktif pada seluruh percobaan.
 
 \subsection{Skenario Uji Pemulihan dan Gerbang Risiko}
 \label{sec:bab3-skenario-k3}

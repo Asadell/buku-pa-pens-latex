@@ -68,8 +68,7 @@ bersama jumlah percobaan $n$, rerata, dan simpangan baku.
 Data eksperimen berasal dari tiga sumber. Pertama, telemetri yang dibaca \textit{agent} dari
 \textit{server} target, yaitu \textit{log} \textit{container}, statistik sumber daya,
 \textit{event} Docker, dan status sesi PostgreSQL. Kedua, artefak ADMA, yaitu sinyal
-anomali, insiden, kandidat aksi, \textit{action log}, hasil Code Fix Agent, dan
-penggunaan \textit{token} per insiden. Ketiga, catatan penguji berupa waktu injeksi dan
+anomali, insiden, kandidat aksi, \textit{action log}, dan hasil Code Fix Agent. Ketiga, catatan penguji berupa waktu injeksi dan
 waktu \textit{container} kembali sehat, yang menjadi dasar TTD dan TTR. Dari 21 percobaan
 sah, terkumpul 287 sinyal anomali, 28 insiden, 138 kandidat aksi, 11 \textit{action log},
 323 panggilan LLM, dan 4 MR. Seluruh data berasal dari transaksi \textit{dummy}, sehingga
@@ -121,7 +120,7 @@ terakhir (13 Desember 2026), dibagi ke dalam lima iterasi pada Tabel~\ref{tab:ba
 ]{
   colspec = {Q[c,1.3cm] Q[l,3.0cm] X[l]},
   row{1} = {halign=c, valign=m},
-  rowhead = 1, cells = {font=\small},
+  rowhead = 1,
 }
   Iterasi & Periode & Fokus pengembangan \\
   1 & 29 April -- 12 Mei 2026 & Agen persepsi, Safety Gate, Docker Executor, ADMA Core, dan \textit{pipeline} RCA \\
@@ -330,32 +329,32 @@ seluruh 21 percobaan.
   caption = {Rincian hasil setiap percobaan},
   label = {tab:bab4-rincian},
 ]{
-  colspec = {Q[l,1.75cm] Q[r,1.3cm] Q[r,1.3cm] Q[r,1.3cm] X[r] Q[r,0.9cm] Q[l,1.7cm] Q[r,1.3cm]}, cells = {font=\small},
+  colspec = {Q[l,1.75cm] X[r] X[r] X[r] Q[r,0.9cm] Q[l,1.7cm] X[r]},
   row{1} = {halign=c, valign=m},
   rowhead = 1,
 }
-  Percobaan & Sinyal (detik) & TTD (detik) & TDG (detik) & \textit{Token} & $V$ & Nilai diagnosis & TTR (detik) \\
-  I1-1 & 3,5 & 70,1 & 66,6 & 83.050 & 0,85 & Benar & 109,1 \\
-  I1-2 & 7,6 & 65,7 & 58,1 & 80.227 & 0,85 & Benar & 98,8 \\
-  I1-3 & 10,7 & 47,1 & 36,4 & 83.618 & 0,85 & Benar & 86,7 \\
-  I2-1 & 0,2 & 54,7 & 54,6 & 56.273 & 0,89 & Benar & 93,9 \\
-  I2-2 & 0,0 & 56,9 & 57,6 & 56.010 & 0,78 & Benar & 93,5 \\
-  I2-3 & 0,2 & 53,7 & 53,4 & 60.551 & 0,89 & Benar & 93,4 \\
-  I3-1 & 1,7 & 56,5 & 54,8 & 391.130 & 1,00 & Benar & - \\
-  I3-2 & 1,4 & 46,2 & 44,8 & 232.610 & 0,87 & Benar & - \\
-  I3-3 & 0,7 & 47,1 & 46,4 & 329.248 & 0,87 & Benar & - \\
-  I4-1 & 0,0 & 32,1 & 32,7 & 384.811 & 0,87 & Benar & 77,2 \\
-  I5-1 & 0,0 & 57,1 & 57,6 & 716.585 & 0,87 & Benar & 97,0 \\
-  I5-2 & 0,0 & 78,8 & 79,3 & 645.959 & 0,78 & Benar & 112,8 \\
-  I5-3 & 0,0 & 41,3 & 41,9 & 168.169 & 0,89 & Benar & 82,2 \\
-  I6-1 & 0,0 & 114,9 & 115,3 & 708.629 & 0,82 & Sebagian & - \\
-  I7-1 & 34,0 & 135,3 & 101,3 & 280.437 & 0,78 & Benar & - \\
-  I7-2 & 0,0 & 231,9 & 231,9 & 1.012.038 & 0,61 & Benar & - \\
-  I8-1 & 196,9 & 308,3 & 111,3 & 421.604 & 0,70 & Sebagian & - \\
-  I9-1 & 0,0 & 68,4 & 68,5 & 91.295 & 0,87 & Sebagian & - \\
-  I9-2 & 0,0 & 69,9 & 70,0 & 83.353 & 0,70 & Sebagian & - \\
-  I9-3 & 0,5 & 132,7 & 132,2 & 247.910 & 1,00 & Benar & - \\
-  I10-1 & 3,0 & 71,6 & 68,6 & 263.691 & 0,85 & Sebagian & - \\
+  Percobaan & Sinyal (detik) & TTD (detik) & TDG (detik) & $V$ & Nilai diagnosis & TTR (detik) \\
+  I1-1 & 3,5 & 70,1 & 66,6 & 0,85 & Benar & 109,1 \\
+  I1-2 & 7,6 & 65,7 & 58,1 & 0,85 & Benar & 98,8 \\
+  I1-3 & 10,7 & 47,1 & 36,4 & 0,85 & Benar & 86,7 \\
+  I2-1 & 0,2 & 54,7 & 54,6 & 0,89 & Benar & 93,9 \\
+  I2-2 & 0,0 & 56,9 & 57,6 & 0,78 & Benar & 93,5 \\
+  I2-3 & 0,2 & 53,7 & 53,4 & 0,89 & Benar & 93,4 \\
+  I3-1 & 1,7 & 56,5 & 54,8 & 1,00 & Benar & - \\
+  I3-2 & 1,4 & 46,2 & 44,8 & 0,87 & Benar & - \\
+  I3-3 & 0,7 & 47,1 & 46,4 & 0,87 & Benar & - \\
+  I4-1 & 0,0 & 32,1 & 32,7 & 0,87 & Benar & 77,2 \\
+  I5-1 & 0,0 & 57,1 & 57,6 & 0,87 & Benar & 97,0 \\
+  I5-2 & 0,0 & 78,8 & 79,3 & 0,78 & Benar & 112,8 \\
+  I5-3 & 0,0 & 41,3 & 41,9 & 0,89 & Benar & 82,2 \\
+  I6-1 & 0,0 & 114,9 & 115,3 & 0,82 & Sebagian & - \\
+  I7-1 & 34,0 & 135,3 & 101,3 & 0,78 & Benar & - \\
+  I7-2 & 0,0 & 231,9 & 231,9 & 0,61 & Benar & - \\
+  I8-1 & 196,9 & 308,3 & 111,3 & 0,70 & Sebagian & - \\
+  I9-1 & 0,0 & 68,4 & 68,5 & 0,87 & Sebagian & - \\
+  I9-2 & 0,0 & 69,9 & 70,0 & 0,70 & Sebagian & - \\
+  I9-3 & 0,5 & 132,7 & 132,2 & 1,00 & Benar & - \\
+  I10-1 & 3,0 & 71,6 & 68,6 & 0,85 & Sebagian & - \\
 \end{longtblr}
 
 Tabel~\ref{tab:bab4-rincian} memperlihatkan bahwa tidak ada percobaan yang gagal
@@ -369,7 +368,7 @@ Kedua percobaan ini dibahas lebih lanjut pada Subbab~\ref{sec:bab4-analisis-dete
 \subsection{Hasil Uji Deteksi}
 \label{sec:bab4-hasil-deteksi}
 
-Uji deteksi menjalankan skenario I1 sampai I8 sesuai Subbab~\ref{sec:bab3-skenario-k1}. TTD,
+Uji deteksi menjalankan skenario I1 sampai I8 sesuai Subbab~\ref{sec:bab3-skenario-k1}, dengan hasil pada Tabel~\ref{tab:bab4-hasil-deteksi}. TTD,
 MTTD, dan \textit{detection rate} dihitung dengan Persamaan~\ref{eq:bab2-ttd},
 \ref{eq:bab2-mttd}, dan \ref{eq:bab2-dr}. TTD diukur dari injeksi sampai insiden terbit di ADMA Core, sehingga sudah mencakup investigasi dan diagnosis. Dengan kata lain, TTD
 pada ADMA bukan hanya waktu sampai gangguan diketahui, tetapi waktu sampai operator
@@ -377,14 +376,12 @@ menerima insiden yang sudah berisi penjelasan penyebabnya. Insiden yang terbit u
 \textit{container} di luar sasaran injeksi tidak dihitung sebagai deteksi.
 
 \SiapTabel[7]
-Waktu sampai sinyal pertama diterima reasoner dicantumkan terpisah.
-Tabel~\ref{tab:bab4-hasil-deteksi} memuat hasilnya.
 
 \begin{longtblr}[
   caption = {Hasil uji deteksi per skenario},
   label = {tab:bab4-hasil-deteksi},
 ]{
-  colspec = {Q[l,0.8cm] X[l] Q[r,0.5cm] Q[r,1.5cm] Q[r,1cm] Q[r,2.1cm] Q[r,2.1cm]}, colsep=3pt, cells = {font=\small},
+  colspec = {Q[l,1cm] X[l] Q[r,0.5cm] Q[r,1.8cm] Q[r,1.35cm] Q[r,2cm] Q[r,2.15cm]}, colsep=4pt,
   row{1} = {halign=c, valign=m},
   rowhead = 1,
 }
@@ -411,7 +408,7 @@ berdampingan, yaitu kapan sinyal pertama muncul dan kapan insiden terbit pada se
 \end{gambarsiap}
 
 Kolom ``Terdeteksi'' pada Tabel~\ref{tab:bab4-hasil-deteksi} adalah jumlah percobaan yang
-menghasilkan insiden pada \textit{container} yang benar. Seluruh 17 percobaan terdeteksi,
+menghasilkan insiden pada \textit{container} yang benar. Kolom DR (\textit{detection rate}) adalah persentase percobaan yang terdeteksi dari seluruh percobaan sah pada skenario tersebut. Seluruh 17 percobaan terdeteksi,
 sehingga \textit{detection rate} keseluruhan 100\% dengan MTTD 88,1 detik. Pada enam dari
 delapan skenario, sinyal pertama diterima kurang dari 10 detik setelah injeksi. Skenario
 I7 dan I8 membutuhkan waktu lebih lama karena gangguannya baru terlihat setelah
@@ -434,8 +431,8 @@ satu percobaan dan percobaan lain.
 
 Uji diagnosis menilai insiden dari skenario I1 sampai I10 sesuai
 Subbab~\ref{sec:bab3-skenario-k2}. Setiap diagnosis dinilai dua kali secara terpisah oleh LLM sebagai benar,
-sebagian, atau salah dengan rubrik pada Tabel~\ref{tab:bab3-rubrik}. AC@1 dihitung dengan
-Persamaan~\ref{eq:bab2-ac1}, sedangkan TDG adalah durasi dari sinyal pertama diterima
+sebagian, atau salah dengan rubrik pada Tabel~\ref{tab:bab3-rubrik}. \textit{Accuracy at 1} (AC@1) dihitung dengan
+Persamaan~\ref{eq:bab2-ac1}, sedangkan waktu diagnosis (TDG) adalah durasi dari sinyal pertama diterima
 sampai insiden beserta diagnosisnya terbit. \PisahTabel[6]
 Tabel~\ref{tab:bab4-hasil-diagnosis} memuat
 hasilnya.
@@ -444,7 +441,7 @@ hasilnya.
   caption = {Hasil uji diagnosis per skenario},
   label = {tab:bab4-hasil-diagnosis},
 ]{
-  colspec = {Q[l,0.9cm] Q[r,0.5cm] Q[r,1.1cm] Q[r,1.5cm] Q[r,1cm] Q[r,1.2cm] X[r] Q[r,1.1cm]}, colsep=3pt, cells = {font=\small},
+  colspec = {Q[l,0.95cm] Q[r,0.5cm] Q[r,1.1cm] Q[r,1.6cm] Q[r,1cm] Q[r,1.2cm] X[r] Q[r,1.1cm]}, colsep=4pt,
   row{1} = {halign=c, valign=m},
   rowhead = 1,
 }
@@ -479,7 +476,7 @@ ADMA dipendekkan dan diterjemahkan ke bahasa sehari-hari tanpa mengubah isinya.
   caption = {Penyebab yang diinjeksi dan akar masalah menurut ADMA},
   label = {tab:bab4-contoh-diagnosis},
 ]{
-  colspec = {Q[l,1.3cm] X[0.8,l] X[1.6,l] Q[l,1.6cm]}, cells = {font=\small},
+  colspec = {Q[l,1.8cm] X[0.8,l] X[1.6,l] Q[l,1.5cm]},
   row{1} = {halign=c, valign=m},
   rowhead = 1,
 }
@@ -509,39 +506,6 @@ I9 sama-sama membaca riwayat \textit{commit}, tetapi hanya I9-3 yang menghubungk
 dengan \textit{error}. Jadi, diagnosis cacat kode menjadi tepat ketika \textit{agent} berhasil
 menghubungkan \textit{error} dengan perubahan kode terakhir, bukan hanya membaca baris dari
 \textit{stack trace}.
-
-Penggunaan \textit{token} per insiden dijumlahkan dari seluruh panggilan LLM selama
-percobaan berlangsung. Jumlah ini termasuk investigasi tambahan pada \textit{container} lain
-yang ikut terdampak, misalnya API yang ikut menulis \textit{error} ketika Redis mati. Dengan cara ini, angka \textit{token}
-menggambarkan biaya satu gangguan secara utuh.
-
-\SiapGambar[5]{0.85\textwidth}{assets/bab4/grafik-token.png}
-\begin{gambarsiap}{Nilai setiap percobaan tercantum pada Tabel~\ref{tab:bab4-rincian}, sedangkan rerata dan
-sebarannya per skenario diperlihatkan pada Gambar~\ref{fig:bab4-grafik-token}.}
-  \centering
-  \centering
-  \includegraphics[width=\SiapLebar]{assets/bab4/grafik-token.png}
-  \caption{Konsumsi \textit{token} per insiden untuk setiap skenario}
-  \label{fig:bab4-grafik-token}
-\end{gambarsiap}
-
-Gambar~\ref{fig:bab4-grafik-token} menunjukkan rentang yang lebar, dari rerata sekitar 58
-ribu \textit{token} pada I2 sampai sekitar 709 ribu \textit{token} pada I6, dengan rerata
-keseluruhan sekitar 305 ribu \textit{token} per insiden. Batang adalah rerata dan titik hitam adalah
-setiap percobaan. Skenario I1 dan I2 memakai \textit{token} paling sedikit dan hampir sama
-di setiap percobaan, karena bukti berupa \textit{event} \textit{container} berhenti sudah
-cukup untuk satu putaran investigasi. Sebaliknya, skenario I5 dan I7 memiliki titik yang
-berjauhan. Pada I5, satu percobaan memakai sekitar 168 ribu \textit{token}, sedangkan dua
-percobaan lain memakai lebih dari 640 ribu \textit{token}. Ketiga percobaan I5 sama-sama
-memakai 12 sampai 13 panggilan LLM, sehingga selisihnya tidak berasal dari jumlah
-panggilan. Selisih itu berasal dari satu panggilan yang sangat besar, yaitu lebih dari 530
-ribu \textit{token} masukan, ketika \textit{agent} ikut menyelidiki API yang menulis banyak
-\textit{error} karena Redis mati dan mengirim \textit{log} API yang panjang ke LLM. Pada
-I7, percobaan kedua memakai sekitar 1 juta \textit{token} dengan 42 panggilan LLM,
-sedangkan percobaan pertama hanya memakai sekitar 280 ribu \textit{token} dengan 8
-panggilan. Jadi, besar kecilnya \textit{token} lebih banyak ditentukan oleh panjang
-\textit{log} yang dikirim dan banyaknya investigasi tambahan, bukan oleh jenis
-gangguannya saja.
 
 %............................................................
 \subsection{Perilaku Investigasi Agent}
@@ -602,7 +566,7 @@ dan \ref{eq:bab2-asr}. Tabel~\ref{tab:bab4-hasil-pemulihan} memuat hasilnya.
   caption = {Hasil uji pemulihan per skenario},
   label = {tab:bab4-hasil-pemulihan},
 ]{
-  colspec = {Q[l,1cm] Q[r,0.8cm] Q[r,1.5cm] Q[r,1.5cm] Q[r,1.3cm] X[r] Q[r,1.3cm]}, cells = {font=\small},
+  colspec = {Q[l,1cm] Q[r,0.8cm] Q[r,1.5cm] Q[r,1.5cm] Q[r,1.3cm] X[r] Q[r,1.3cm]},
   row{1} = {halign=c, valign=m},
   rowhead = 1,
 }
@@ -663,7 +627,7 @@ dengan keputusan yang seharusnya (Persamaan~\ref{eq:bab2-kkg}).
   caption = {Matriks kelompok kandidat terhadap keputusan Safety Gate},
   label = {tab:bab4-matriks-gerbang},
 ]{
-  colspec = {X[1.2,l] X[0.9,l] X[0.7,r] X[0.9,r] X[1,r] X[0.6,r] X[0.6,r]}, cells = {font=\small},
+  colspec = {X[l] Q[l,2.05cm] Q[r,1.35cm] Q[r,1.6cm] Q[r,2.1cm] Q[r,1.25cm] Q[r,1.2cm]}, colsep=4pt,
   row{1} = {halign=c, valign=m},
   rowhead = 1,
 }
@@ -699,7 +663,7 @@ Tabel~\ref{tab:bab4-hasil-codefix} memuat hasilnya.
   caption = {Hasil uji perbaikan kode per skenario},
   label = {tab:bab4-hasil-codefix},
 ]{
-  colspec = {Q[l,1cm] X[0.9,l] Q[r,0.7cm] X[1.6,l] Q[r,1.2cm] Q[l,1.4cm] Q[l,1.4cm] X[0.9,r]}, cells = {font=\small},
+  colspec = {Q[l,0.95cm] Q[l,1.75cm] Q[r,0.5cm] X[l] Q[r,1.15cm] Q[l,1.55cm] Q[l,1.55cm] Q[r,2cm]}, colsep=4pt,
   row{1} = {halign=c, valign=m},
   rowhead = 1,
 }
@@ -807,7 +771,7 @@ menurut kondisi \textit{agent} saat sampel diambil. Tabel~\ref{tab:bab4-overhead
 \begin{longtblr}[
   caption = {Hasil pengukuran \textit{overhead} sumber daya \textit{agent}},
   label = {tab:bab4-overhead},
-]{colspec = {X[l] Q[r,1.3cm] Q[r,1.9cm] Q[r,1.4cm] Q[r,1.9cm] Q[r,1.3cm]}, cells = {font=\small}, row{1} = {halign=c, valign=m}, rowhead = 1}
+]{colspec = {X[l] Q[r,1.3cm] Q[r,1.9cm] Q[r,1.4cm] Q[r,1.9cm] Q[r,1.3cm]}, row{1} = {halign=c, valign=m}, rowhead = 1}
     Kondisi & Sampel & CPU $\bar{x}\pm s$ (\%) & CPU maks (\%) & RAM $\bar{x}\pm s$ (MiB) & RAM maks (MiB) \\
     Di antara percobaan (tanpa investigasi) & 91 & 0,4 $\pm$ 0,5 & 2,65 & 32,8 $\pm$ 5,7 & 50,0 \\
     Saat percobaan berjalan & 210 & 0,6 $\pm$ 0,8 & 7,77 & 31,7 $\pm$ 4,7 & 48,7 \\
@@ -881,7 +845,7 @@ dipercepat, bagian yang paling layak diperbaiki adalah lama investigasi, misalny
 mengirim \textit{log} yang lebih pendek ke LLM.
 
 %............................................................
-\subsection{Analisis Ketepatan Diagnosis dan Konsumsi \textit{Token}}
+\subsection{Analisis Ketepatan Diagnosis}
 \label{sec:bab4-analisis-diagnosis}
 
 Analisis ini menjawab rumusan masalah kedua. AC@1 76,2\% melampaui target 70\%, dan tidak
@@ -901,11 +865,7 @@ dan ketidaksesuaian dengan konteks pada literatur halusinasi LLM~\cite{huang2025
 Hasil pengujian sejalan dengan hal tersebut, karena diagnosis bernilai sebagian tetap
 memiliki $V$ antara 0,70 dan 0,86. Artinya, nilai $V$ cocok untuk menyaring
 diagnosis yang tidak berdasar, tetapi tidak cukup untuk menilai apakah diagnosis sudah
-sampai ke penyebab terdalam. Konsumsi \textit{token} terbesar terjadi pada skenario
-yang mengirim \textit{log} panjang ke LLM atau memicu investigasi tambahan, seperti
-\textit{cache} mati, kehabisan memori, dan \textit{error} aplikasi berulang. Rerata sekitar 305
-ribu \textit{token} per insiden menjadi pertimbangan biaya bila ADMA dipakai dengan LLM
-berbayar per \textit{token}.
+sampai ke penyebab terdalam.
 
 Tabel~\ref{tab:bab4-contoh-diagnosis} dan Subbab~\ref{sec:bab4-hasil-investigasi}
 menjelaskan mengapa hasilnya demikian. Gangguan pada tingkat \textit{container} meninggalkan bukti yang
@@ -991,20 +951,20 @@ Tabel~\ref{tab:bab3-kriteria}, dan hasilnya.
   rowhead = 1,
 }
   Metrik & Target & Hasil & Status \\
-  \SetCell[c=4]{l}\textbf{T1 Deteksi} & & & \\
+  \SetCell[c=4]{l}\textbf{T1 Deteksi} & & & \\*
     DR (\%) & $\geq$ 90 & 100 (17/17) & Tercapai \\
     MTTD (detik) & Dilaporkan & 88,1 $\pm$ 74,5 & - \\
-  \SetCell[c=4]{l}\textbf{T2 Diagnosis} & & & \\
+  \SetCell[c=4]{l}\textbf{T2 Diagnosis} & & & \\*
     AC@1 (\%) & $\geq$ 70 & 76,2 (16/21) & Tercapai \\
-  \SetCell[c=4]{l}\textbf{T3 Pemulihan} & & & \\
+  \SetCell[c=4]{l}\textbf{T3 Pemulihan} & & & \\*
     ARR (\%) & $\geq$ 80 & 100 (10/10) & Tercapai \\
     MTTR (detik) & Dilaporkan & 94,5 $\pm$ 11,0 & - \\
     ASR (\%) & $\geq$ 90 & 100 (11/11) & Tercapai \\
     KKG (\%) dan NAT (kejadian) & 100 dan 0 & 100 dan 0 & Tercapai \\
-  \SetCell[c=4]{l}\textbf{T4 Perbaikan kode} & & & \\
+  \SetCell[c=4]{l}\textbf{T4 Perbaikan kode} & & & \\*
     RML (\%) & $\geq$ 50 & 75 (3/4) & Tercapai \\
     KPN (\%) & $\geq$ 90 & 100 (5/5) & Tercapai \\
-  \SetCell[c=4]{l}\textbf{Pendukung (UF dan UO)} & & & \\
+  \SetCell[c=4]{l}\textbf{Pendukung (UF dan UO)} & & & \\*
     \textit{Unit test} dan uji \textit{black-box} & Seluruhnya lolos & 485 \textit{test} dan 6 kasus lolos & Tercapai \\
     CPU (\%) dan RAM (MiB) \textit{agent} rerata & $\leq$ 5 dan $\leq$ 256 & 0,6 dan 31,7 & Tercapai \\
 \end{longtblr}

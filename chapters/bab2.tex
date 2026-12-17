@@ -69,7 +69,7 @@ dapat muncul di layanan lain~\cite{zhou2021fault}. Pola yang sama berlaku pada
 FoodLAB: basis data yang mati tampak sebagai \textit{error} koneksi di \textit{log} API. LLM dapat
 membantu menafsirkan sinyal yang tersebar, tetapi biaya inferensi dan panjang konteks menjadi
 kendala~\cite{zhang2025aiops}. Permasalahan kedua adalah menghasilkan diagnosis yang tepat
-dan didukung bukti dengan konsumsi \textit{token} yang lebih hemat.
+dan didukung bukti.
 
 \textbf{Pemulihan.} Banyak gangguan dapat dipulihkan dengan aksi sederhana, misalnya
 menjalankan kembali \textit{container} yang berhenti, tetapi pada FoodLAB aksi itu tetap
@@ -435,7 +435,7 @@ penyebabnya sering baru diketahui setelah ditelusuri lama dan tidak selalu terca
 
 Metrik berikut dikelompokkan menurut rumusan masalah yang dijawabnya, ditambah statistik umum.
 Metrik deteksi menilai seberapa banyak dan seberapa cepat gangguan dikenali. Metrik diagnosis
-menilai ketepatan akar masalah beserta biaya dan waktunya. Metrik pemulihan menilai gangguan
+menilai ketepatan akar masalah beserta waktunya. Metrik pemulihan menilai gangguan
 yang pulih otomatis dan ketepatan keputusan gerbang risiko. Metrik perbaikan kode menilai
 kelayakan MR dan ketepatan Code Fix Agent untuk tidak membuat MR pada gangguan non-kode.
 
@@ -469,10 +469,8 @@ ADMA menghasilkan satu akar masalah per insiden, sehingga dipakai akurasi pering
   \label{eq:bab2-ac1}
 \end{equation}
 dengan $N_{\mathrm{benar}}$ adalah jumlah diagnosis yang akar masalah dan komponennya sesuai
-\textit{ground truth} menurut rubrik pada Subbab~\ref{sec:bab3-rancangan-evaluasi}. Biaya inferensi LLM
-dapat tinggi~\cite{zhang2025aiops}. Karena itu, konsumsi
-\textit{token} dihitung per insiden sebagai jumlah \textit{token} masukan dan keluaran dari
-seluruh panggilan LLM pada insiden tersebut. Waktu diagnosis (TDG) dilaporkan sebagai rerata dan
+\textit{ground truth} menurut rubrik pada Subbab~\ref{sec:bab3-rancangan-evaluasi}. Selain itu, waktu
+diagnosis (TDG) dilaporkan sebagai rerata dan
 simpangan baku, dan \textit{validity score} (Persamaan~\ref{eq:bab2-validity}) dicatat untuk
 setiap diagnosis.
 
@@ -600,9 +598,8 @@ menjalankan perbaikan itu sendiri.
 Penelitian RCA ini menunjukkan bahwa LLM bermanfaat, terutama ketika model dapat
 mengambil data sendiri melalui \textit{tool}. Namun, hampir semuanya dievaluasi pada layanan
 \textit{cloud} besar yang memiliki riwayat insiden dan tim operasi sendiri. Penelitian-penelitian ini
-juga tidak memeriksa apakah setiap klaim diagnosis didukung bukti, dan jarang melaporkan biaya
-\textit{token}. ADMA menambahkan pemeriksaan klaim terhadap bukti \textit{tool} dan mencatat jumlah
-\textit{token} setiap insiden.
+juga tidak memeriksa apakah setiap klaim diagnosis didukung bukti. ADMA menambahkan pemeriksaan
+klaim terhadap bukti \textit{tool}.
 
 \subsection{Remediasi Otonom dan Keselamatan Aksi}
 \label{sec:bab2-terkait-remediasi}
