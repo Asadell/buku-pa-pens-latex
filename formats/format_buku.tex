@@ -6,6 +6,15 @@
 % Panduan: Buku PA Sarjana Terapan A4 Rev05
 %============================================================
 
+% ── Penempatan gambar yang mengalir ───────────────────────────
+% Hanya gambar yang tidak muat di sisa halaman yang menjadi float (lihat
+% \SiapPindahAtauMengalir). Float tidak boleh muncul sebelum titik definisinya, dan
+% diletakkan di atas halaman berikutnya dengan teks mengisi sisanya.
+\usepackage{flafter}
+\renewcommand{\topfraction}{0.95}
+\renewcommand{\textfraction}{0.05}
+\renewcommand{\floatpagefraction}{0.93}
+
 % ── Geometri: double-sided, mirror margin Rev05 ───────────────
 \geometry{
   a4paper,

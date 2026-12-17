@@ -40,17 +40,16 @@ mengetahui adanya gangguan sampai memulihkannya, dikerjakan oleh operator secara
 sehingga perpindahan dari satu tahap ke tahap berikutnya menunggu operator yang bertugas.
 
 \SiapGambar[7]{\FigW{0.85}{0.85}\textwidth}{assets/bab2/alur-insiden-manual.png}
-\begin{gambarsiap}[Kotak bergaris putus-putus menandai titik keterlambatan yang masing-masing dikaitkan dengan
-satu rumusan masalah.]{Gambar~\ref{fig:bab2-alur-insiden-manual} menggambarkan alur tersebut
-dan memperlihatkan bahwa setiap tahap bergantung pada kehadiran dan pengalaman orang.}
+\begin{gambarsiap}{Gambar~\ref{fig:bab2-alur-insiden-manual} menggambarkan alur tersebut
+dan memperlihatkan bahwa setiap tahap bergantung pada kehadiran dan pengalaman orang. Kotak bergaris putus-putus menandai titik keterlambatan yang masing-masing dikaitkan dengan
+satu rumusan masalah.}
   \centering
   \includegraphics[width=\SiapLebar]{assets/bab2/alur-insiden-manual.png}
   \caption{Alur penanganan insiden \textit{backend} FoodLAB secara manual}
   \label{fig:bab2-alur-insiden-manual}
+\Penjelas
+Keempat titik keterlambatan tersebut diuraikan pada subbab berikut.
 \end{gambarsiap}
-
-Keempat titik keterlambatan pada Gambar~\ref{fig:bab2-alur-insiden-manual} diuraikan pada
-subbab berikut.
 
 \subsection{Empat Titik Keterlambatan}
 \label{sec:bab2-masalah-deteksi}
@@ -192,7 +191,7 @@ ketiganya untuk agen yang berjalan di \textit{host production}.
     Biaya per sinyal & Hampir nol & Rendah setelah dilatih & Biaya inferensi~\cite{zhang2025aiops} \\
 \end{longtblr}
 
-Tabel~\ref{tab:bab2-alternatif-deteksi} menunjukkan bahwa tidak ada pendekatan yang unggul di
+Dari perbandingan tersebut, tidak ada pendekatan yang unggul di
 semua kriteria. ADMA memilih aturan dan ambang pada tahap deteksi karena FoodLAB tidak
 memiliki riwayat insiden berlabel dan deteksi harus berjalan terus dengan biaya rendah. LLM
 baru dipakai pada tahap diagnosis, ketika sinyal anomali sudah muncul.
@@ -238,7 +237,7 @@ cara menyusun penalaran untuk diagnosis insiden.
     Peran di ADMA & Cadangan terakhir & Cadangan & Jalur utama dan eskalasi \\
 \end{longtblr}
 
-Berdasarkan Tabel~\ref{tab:bab2-alternatif-penalaran}, ADMA menggabungkan ketiganya dan
+Karena tiap cara memiliki kelebihan sendiri, ADMA menggabungkan ketiganya dan
 mencobanya satu per satu. Jalur utama adalah \textit{pipeline} berbasis bukti yang memilih
 \textit{tool} secara terbatas, lalu meningkat ke agen \textit{tool-use} hanya ketika bukti belum cukup.
 LLM \textit{single-shot} dan aturan statis menjadi cadangan bila jalur utama gagal. Model yang
@@ -323,17 +322,16 @@ memakai orkestrator seperti Kubernetes, sehingga keputusan pemulihan harus diamb
 dengan batasan yang jelas.
 
 \SiapGambar[6]{\FigW{0.85}{0.85}\textwidth}{assets/bab2/mape-k.png}
-\begin{gambarsiap}[Model rujukannya adalah lingkar
+\begin{gambarsiap}{Model rujukannya adalah lingkar
 kendali MAPE-K (\textit{Monitor}, \textit{Analyze}, \textit{Plan}, \textit{Execute} di atas
-\textit{Knowledge} bersama)~\cite{kephart2003vision}.]{Gambar~\ref{fig:bab2-mape-k}
+\textit{Knowledge} bersama)~\cite{kephart2003vision}. Gambar~\ref{fig:bab2-mape-k}
 menunjukkan struktur lingkar kendali ini.}
   \centering
   \includegraphics[width=\SiapLebar]{assets/bab2/mape-k.png}
   \caption[Lingkar kendali MAPE-K]{Lingkar kendali MAPE-K, diadaptasi dari~\cite{kephart2003vision}}
   \label{fig:bab2-mape-k}
-\end{gambarsiap}
-
-Pada Gambar~\ref{fig:bab2-mape-k}, tahap \textit{Monitor} ADMA diisi agen persepsi, tahap
+\Penjelas
+Pada ADMA, tahap \textit{Monitor} diisi agen persepsi, tahap
 \textit{Analyze} oleh korelasi sinyal dan \textit{pipeline} RCA, tahap \textit{Plan} oleh
 kandidat aksi beserta gerbang risikonya, dan tahap \textit{Execute} oleh eksekutor aksi Docker
 serta pembuat \textit{merge request}. Tahap \textit{Plan} dan \textit{Execute} tidak harus
@@ -341,6 +339,7 @@ sepenuhnya otomatis. \textit{Human-in-the-loop} melibatkan manusia dengan tingka
 berbeda-beda~\cite{mosqueirarey2023human}. ADMA menerapkannya
 berdasarkan risiko: aksi berisiko rendah dieksekusi otomatis, aksi berisiko sedang menunggu
 persetujuan operator, dan aksi berisiko tinggi diblokir.
+\end{gambarsiap}
 
 \subsection{Perbaikan Program Otomatis Berbasis LLM}
 \label{sec:bab2-apr}
@@ -408,8 +407,12 @@ yang sedang berjalan, dengan tujuan menemukan kelemahan tersembunyi dan membangu
 bahwa sistem tahan terhadap gangguan~\cite{owotogbe2026chaos}. Eksperimen dimulai dengan menentukan kondisi normal sistem
 (\textit{steady state}). Setelah itu, penguji menyusun dugaan tentang perilaku sistem,
 menimbulkan gangguan yang mungkin terjadi di dunia nyata, dan membatasi dampaknya agar tidak
-meluas~\cite{owotogbe2026chaos}. Tabel~\ref{tab:bab2-unsur-injeksi} menunjukkan penerapan unsur
-eksperimen tersebut pada evaluasi ADMA.
+meluas~\cite{owotogbe2026chaos}.
+
+\SiapTabel[10]
+Tabel~\ref{tab:bab2-unsur-injeksi} menunjukkan penerapan unsur
+eksperimen tersebut pada evaluasi ADMA, mulai dari kondisi normal, jenis gangguan, dan beban kerja,
+sampai data yang diamati dan batas dampaknya.
 
 \begin{longtblr}[
   caption = {Unsur eksperimen injeksi gangguan pada evaluasi ADMA},
@@ -424,7 +427,7 @@ eksperimen tersebut pada evaluasi ADMA.
     Batas dampak & Hanya \textit{server} \textit{staging} dengan data \textit{dummy}, dan kondisi normal dipulihkan sebelum percobaan berikutnya \\
 \end{longtblr}
 
-Berdasarkan Tabel~\ref{tab:bab2-unsur-injeksi}, penyebab setiap gangguan pada evaluasi ADMA sudah
+Dengan susunan tersebut, penyebab setiap gangguan pada evaluasi ADMA sudah
 diketahui sejak awal. Penyebab yang sudah diketahui ini disebut \textit{ground truth}. Dengan
 \textit{ground truth}, hasil deteksi dan diagnosis ADMA dapat dinilai benar atau salah secara
 objektif. Penilaian seperti ini sulit dilakukan pada insiden di \textit{server production}, karena
@@ -646,7 +649,8 @@ perbaikan kode tidak dipicu insiden operasional. Evaluasinya juga dilakukan pada
 
 \SiapTabel[6]
 Tabel~\ref{tab:bab2-perbandingan-penelitian} merangkum penelitian terdekat dengan ADMA beserta
-posisi proyek akhir ini.
+posisi proyek akhir ini. Setiap penelitian dibandingkan dari metode, cara evaluasi dan hasilnya,
+serta kekurangannya bila diterapkan pada FoodLAB.
 
 \begin{longtblr}[
   caption = {Perbandingan penelitian terkait},
@@ -668,7 +672,7 @@ posisi proyek akhir ini.
   Penelitian ini & Deteksi berbasis aturan, RCA berbasis bukti, gerbang risiko, Code Fix Agent & Injeksi gangguan I1 sampai I10 pada Bab~\ref{chap:bab4} & Satu \textit{host}, satu \textit{provider} LLM, bukan \textit{production} \\
 \end{longtblr}
 
-Berdasarkan Tabel~\ref{tab:bab2-perbandingan-penelitian}, celah yang dijawab proyek akhir
+Dari ketujuh penelitian tersebut, celah yang dijawab proyek akhir
 ini adalah
 penerapan dan evaluasi keempat bagian sebagai satu alur pada \textit{backend} FoodLAB: agen
 tanpa Kubernetes yang hanya membuka koneksi keluar, RCA dengan validasi klaim, gerbang risiko

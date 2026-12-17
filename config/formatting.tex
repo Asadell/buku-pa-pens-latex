@@ -352,14 +352,24 @@
 % Penjaga FB-08: kalimat pengantar selalu satu halaman dengan objeknya.
 % \SiapGambar[baris teks]{lebar}{berkas}; \SiapIsi[baris]{isi}; \SiapUkur[baris];
 % \SiapTinggi[baris teks]{tinggi objek}; \SiapTabel[baris].
-% Bila sisa halaman kurang tetapi masih >= 60% tinggi gambar (lebar minimal 0,45 lebar teks), gambar diperkecil agar
-% pengantar dan gambar tetap muat (tidak menyisakan ruang kosong); bila tidak, pindah halaman.
+% Ukuran gambar tidak pernah diubah otomatis. Bila sisa halaman tidak cukup, gambar pindah
+% halaman (sisa kecil) atau dijadikan float bersama pengantar dan penjelasnya (sisa besar).
 % Gambar sesudahnya memakai lebar \SiapLebar.
 \newsavebox{\SiapBox}
 \newlength{\SiapLebarL}\newlength{\SiapTinggiG}\newlength{\SiapAda}
 \newcommand{\SiapLebar}{\linewidth}
 \newcommand{\SiapFaktor}{1}
 \makeatletter
+% Gambar yang tidak muat: bila sisa halaman kecil (<= 15% tinggi teks), pindah halaman
+% seperti biasa; bila sisa halaman besar, blok gambar dijadikan float (\ifSiapMengalir)
+% agar teks sesudahnya mengisi sisa halaman dan tidak ada ruang kosong besar.
+\newif\ifSiapMengalir
+\newcommand{\SiapPindahAtauMengalir}{%
+  \ifdim\dimexpr\pagegoal-\pagetotal\relax>0.15\textheight
+    \global\SiapMengalirtrue
+  \else
+    \if@nobreak\else\ifdim\dimexpr\pagegoal-\pagetotal\relax>\z@\vfil\fi\break\fi
+  \fi}
 \newcommand{\SiapGambar}[3][5]{%
   \par\if@nobreak\else\penalty-100\fi
   \setlength{\SiapLebarL}{#2}%
@@ -368,20 +378,13 @@
   \ifdefined\IsProgres\else\ifdim\pagegoal<\maxdimen
     \setlength{\SiapAda}{\dimexpr\pagegoal-\pagetotal-#1\baselineskip\relax}%
     \ifdim\SiapAda<\SiapTinggiG
-      % kecilkan sedikit bila perlu (hitungan dalam pt), paling kecil \SiapMinLebar lebar teks
-      \setlength{\SiapLebarL}{\dimexpr\SiapLebarL*\numexpr\SiapAda/65536\relax/\numexpr\SiapTinggiG/65536\relax\relax}%
-      \setlength{\SiapLebarL}{0.98\SiapLebarL}%
-      \ifdim\SiapLebarL<\SiapMinLebar\textwidth
-        \setlength{\SiapLebarL}{#2}%
-        \if@nobreak\else\ifdim\dimexpr\pagegoal-\pagetotal\relax>\z@\vfil\fi\break\fi
-      \fi
+      % tidak muat: ukuran gambar tidak diubah; pindah halaman atau dijadikan float
+      \SiapPindahAtauMengalir
     \fi
   \fi\fi
   \edef\SiapLebar{\the\SiapLebarL}}
 % Objek gabungan (beberapa gambar, potongan kode): isi diukur dalam \SiapBox, lalu
 % figure memakai \scalebox{\SiapFaktor}{\usebox{\SiapBox}}.
-% batas lebar minimum gambar: 0,75 x 14 cm pada buku, setara 0,68 x 15,5 cm pada progres
-\newcommand{\SiapMinLebar}{\ifdefined\IsProgres 0.68\else 0.75\fi}
 \newcommand{\SiapUkur}[1][5]{%
   \par\if@nobreak\else\penalty-100\fi
   \setlength{\SiapTinggiG}{\dimexpr\ht\SiapBox+\dp\SiapBox\relax}%
@@ -389,26 +392,38 @@
   \ifdefined\IsProgres\else\ifdim\pagegoal<\maxdimen
     \setlength{\SiapAda}{\dimexpr\pagegoal-\pagetotal-#1\baselineskip\relax}%
     \ifdim\SiapAda<\SiapTinggiG
-      \ifdim\SiapAda>0.9\SiapTinggiG
-        \edef\SiapFaktor{\strip@pt\dimexpr 0.97\dimexpr 1pt*\SiapAda/\SiapTinggiG\relax\relax}%
-      \else
-        \if@nobreak\else\ifdim\dimexpr\pagegoal-\pagetotal\relax>\z@\vfil\fi\break\fi
-      \fi
+      \SiapPindahAtauMengalir
     \fi
   \fi\fi}
 \makeatother
 % Kalimat pengantar + gambar. Buku: pengantar sebagai paragraf biasa lalu figure [H]
 % (dijaga \Siap...). Progres: pengantar ikut masuk ke dalam float, sehingga pengantar
 % dan gambar selalu satu halaman, sedangkan teks sesudahnya boleh mengisi sisa halaman.
-\newcommand{\SiapPengantar}[1]{{\setstretch{1.15}\setlength{\parindent}{0.75cm}%
+\newcommand{\SiapPengantar}[1]{{\setstretch{\SiapSpasi}\setlength{\parindent}{\SiapIndent}%
   \indent #1\par}\vspace{8pt}}
 % Argumen opsional: kalimat pembuka yang bukan rujukan gambar. Pada progres kalimat ini
 % tetap di posisinya (tidak ikut float); pada buku digabung dengan pengantar seperti biasa.
+\newif\ifSiapTutup
+\newcommand{\SiapSpasi}{\ifdefined\IsProgres 1.15\else 1.5\fi}
+\newcommand{\SiapIndent}{\ifdefined\IsProgres 0.75cm\else 1.27cm\fi}
 \newenvironment{gambarsiap}[2][]{%
-  \ifdefined\IsProgres
+  \ifdefined\IsProgres\global\SiapMengalirtrue\fi
+  \ifSiapMengalir
     \if\relax\detokenize{#1}\relax\else #1\par\fi
     \begin{figure}[!htp]\SiapPengantar{#2}%
-  \else #1 #2\par\begin{figure}[H]\fi}{\end{figure}}
+  \else #1 #2\par\begin{figure}[H]\fi\global\SiapTutupfalse}%
+  {\ifSiapTutup\par\else\end{figure}\fi\global\SiapTutupfalse\global\SiapMengalirfalse}
+% \Penjelas: dipasang sesudah \label di dalam gambarsiap, lalu disusul paragraf penjelas.
+% Gambar terkunci ([H]): figure ditutup dan penjelas menjadi paragraf biasa sesudah gambar.
+% Gambar mengalir (float): penjelas ikut di dalam float, sehingga gambar dan penjelasnya
+% selalu berurutan walaupun float pindah ke halaman berikutnya.
+\newcommand{\Penjelas}{%
+  \ifSiapMengalir
+    \par\vspace{4pt}\setstretch{\SiapSpasi}\leftskip=0pt\rightskip=0pt\parfillskip=0pt plus 1fil
+    \setlength{\parindent}{\SiapIndent}\noindent\hspace*{\parindent}\ignorespaces
+  \else
+    \end{figure}\global\SiapTutuptrue\ignorespaces
+  \fi}
 \newcommand{\SiapIsi}[2][5]{\sbox{\SiapBox}{\begin{minipage}{\textwidth}\centering #2\end{minipage}}\SiapUkur[#1]}
 \newcommand{\SiapTinggi}[2][5]{\Needspace{\dimexpr#2+#1\baselineskip\relax}}
 \newcommand{\SiapTabel}[1][7]{\ifdefined\IsProgres\Needspace{\SiapSkalaTabel\dimexpr#1\baselineskip\relax}\else\Needspace{#1\baselineskip}\fi}
