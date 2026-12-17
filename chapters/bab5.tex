@@ -45,7 +45,7 @@ layak pada kedua penilaian untuk 3 dari 4 percobaan cacat kode, atau rasio
 cacat yang benar. Pada 5 dari 5 percobaan non-kode,
 \textit{agent} tidak membuat \textit{merge request}, sehingga ketepatan penolakan mencapai 100\%.
 
-Dari sisi pendukung, 275 \textit{test} \textit{engine} dan 210 \textit{test} \textit{backend} lulus,
+Dari sisi pendukung, 275 \textit{test} \textit{engine} dan 210 \textit{test} ADMA Core API lulus,
 dan keenam kasus uji \textit{black-box} \textit{dashboard} lolos. Pemakaian sumber daya
 \textit{agent} rerata adalah 0,6\% CPU dan 31,7 MiB RAM saat percobaan berjalan, jauh di bawah
 batas 256 MiB. Seluruh metrik yang memiliki target tercapai, dengan
@@ -57,7 +57,7 @@ catatan bahwa jumlah percobaan per skenario masih terbatas.
 Berdasarkan keterbatasan hasil eksperimen, saran untuk pengembangan ADMA berikutnya
 adalah sebagai berikut.
 
-Pertama, pemasangan di \textit{server} produksi FoodLAB sebaiknya diawali dengan mode
+Pertama, pemasangan di \textit{server production} FoodLAB sebaiknya diawali dengan mode
 \textit{dry-run}, agar keputusan Safety Gate dapat diamati pada gangguan nyata tanpa aksi
 yang benar-benar dieksekusi. Kedua, \textit{field} \texttt{UserId}, \texttt{ClientIp}, dan
 \texttt{TenantId} pada \textit{log} JSON FoodLAB v2 perlu disamarkan sebelum dikirim ke

@@ -26,7 +26,7 @@ Aplikasi perangkat lunak saat ini umumnya tersusun dari banyak layanan yang sali
 berinteraksi~\cite{soldani2023anomaly}. Layanan tersebut misalnya \textit{Application Programming
 Interface} (API), basis data, \textit{cache}, dan penyimpanan objek yang masing-masing
 berjalan sebagai \textit{container}.
-Pada susunan seperti ini, gangguan di lingkungan produksi atau insiden tidak dapat
+Pada susunan seperti ini, gangguan di lingkungan \textit{production} atau insiden tidak dapat
 dihindari sepenuhnya, dan siklus penanganannya, mulai dari deteksi, diagnosis, sampai
 mitigasi, masih banyak bergantung pada kerja manual tim teknis~\cite{notaro2021survey}.
 Waktu mitigasi insiden dipengaruhi oleh tingkat keparahan insiden serta keahlian dan
@@ -102,7 +102,7 @@ Monitoring Agents} (ADMA), yaitu sistem agen pemantauan berbasis LLM~\cite{wang2
 yang berjalan langsung di \textit{host} Docker tempat \textit{backend} FoodLAB beroperasi.
 ADMA mendeteksi gangguan dari metrik, \textit{log}, dan sumber daya \textit{container} untuk
 meningkatkan \textit{observability} sistem~\cite{usman2022survey}.
-Akar masalah didiagnosis melalui investigasi bertahap dengan pemanggilan alat, dan
+Akar masalah didiagnosis melalui investigasi bertahap dengan pemanggilan \textit{tool}, dan
 setiap klaim diagnosis diperiksa terhadap bukti telemetri. Memeriksa setiap klaim terhadap
 sumber tepercaya adalah salah satu cara mendeteksi halusinasi~\cite{huang2025survey}. Aksi pemulihan disaring oleh gerbang
 risiko berlapis yang ditetapkan kode program, bukan LLM, sehingga hanya aksi
@@ -154,7 +154,7 @@ Agar penelitian terfokus, proyek akhir ini menetapkan batasan masalah sebagai be
         Compose); lingkungan orkestrasi seperti Kubernetes tidak dicakup.
   \item Pengujian dilakukan pada lingkungan \textit{staging} FoodLAB v2 di \textit{virtual machine}
         yang berisi \textit{container} API ASP.NET Core, PostgreSQL, Redis, MinIO, dan \textit{web}
-        admin dengan data \textit{dummy}, bukan pada \textit{server} produksi yang melayani
+        admin dengan data \textit{dummy}, bukan pada \textit{server production} yang melayani
         pengguna.
   \item Gangguan dibangkitkan melalui injeksi terkontrol yang penyebabnya diketahui
         (\textit{ground truth}), sesuai katalog skenario pada
@@ -225,7 +225,7 @@ sendiri berfokus pada kegagalan di sistem terdistribusi berskala besar~\cite{zha
 Selain itu, proyek akhir ini menyajikan rancangan gerbang risiko berlapis yang
 ditetapkan oleh kode, bukan oleh LLM, beserta hasil pengujiannya. Rancangan tersebut
 dapat dijadikan acuan oleh sistem agen lain yang mengeksekusi aksi pada sistem
-produksi.
+\textit{production}.
 
 \textbf{Manfaat Praktis}
 

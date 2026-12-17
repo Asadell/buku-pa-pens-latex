@@ -58,7 +58,7 @@ rancangan di Bab~\ref{chap:bab3} dan tidak diubah selama pengujian. Percobaan di
 sah bila injeksi berjalan sesuai skenario, pembangkit beban aktif, dan LLM dapat dihubungi
 selama percobaan. Percobaan yang tidak memenuhi syarat tersebut tidak dipakai, tanpa
 melihat hasil deteksi maupun diagnosisnya. Jumlah aksi tidak aman yang tereksekusi (NAT)
-dihitung sebagai cacah kejadian, sedangkan setiap hasil kuantitatif lain dilaporkan
+dihitung sebagai jumlah kejadian, sedangkan setiap hasil kuantitatif lain dilaporkan
 bersama jumlah percobaan $n$, rerata, dan simpangan baku.
 
 %============================================================
@@ -132,7 +132,7 @@ terakhir (13 Desember 2026), dibagi ke dalam lima iterasi pada Tabel~\ref{tab:ba
 \end{longtblr}
 
 Persiapan uji dilakukan pada 12 Desember 2026, lalu uji kinerja berlangsung pada 13 Desember
-pukul 01.22 sampai 06.28 WIB dengan versi \textit{agent}, konfigurasi, dan model LLM (Claude
+2026 dengan versi \textit{agent}, konfigurasi, dan model LLM (Claude
 Sonnet 5.5) yang sama, diikuti uji fungsional.
 
 %============================================================
@@ -186,8 +186,8 @@ panggilan LLM.
 \label{sec:bab4-hasil-uf}
 
 Uji ini mengikuti skenario pada Tabel~\ref{tab:bab3-skenario-uf}. \textit{Unit test}
-\textit{engine} (\texttt{go test}) dan \textit{backend} (\texttt{dotnet test}) dijalankan sebelum
-pengujian, dengan hasil 275 \textit{test} \textit{engine} dan 210 \textit{test} \textit{backend}
+\textit{engine} (\texttt{go test}) dan ADMA Core API (\texttt{dotnet test}) dijalankan sebelum
+pengujian, dengan hasil 275 \textit{test} \textit{engine} dan 210 \textit{test} ADMA Core API
 lulus tanpa kegagalan. ADMA Core Web belum memiliki \textit{unit test} fitur, sehingga
 perilakunya diverifikasi dengan uji \textit{black-box} selama uji kinerja berlangsung.
 Tabel~\ref{tab:bab4-black-box} memuat hasilnya.
@@ -313,16 +313,16 @@ percobaan. Angka per skenario pada subbab berikutnya adalah rerata dan simpangan
 angka di sini. Nama percobaan ditulis sebagai kode skenario diikuti urutan percobaan sah,
 misalnya I1-2 berarti percobaan sah kedua pada skenario I1. Kolom waktu dihitung dari stempel
 waktu pada berkas hasil percobaan. Sinyal adalah selisih waktu injeksi sampai sinyal
-anomali pertama diterima reasoner. TTD adalah selisih waktu injeksi sampai insiden terbit
-di ADMA Core. TDG adalah selisih sinyal pertama sampai insiden terbit, yaitu lama
-investigasi dan diagnosis. TTR adalah selisih waktu injeksi sampai \textit{container}
+anomali pertama diterima reasoner. \textit{Time to Detect} (TTD) adalah selisih waktu injeksi sampai insiden terbit
+di ADMA Core. Waktu diagnosis (TDG) adalah selisih sinyal pertama sampai insiden terbit, yaitu lama
+investigasi dan diagnosis. \textit{Time to Recovery} (TTR) adalah selisih waktu injeksi sampai \textit{container}
 kembali \texttt{running} dan \textit{health endpoint} membalas 200, dan hanya diisi untuk
 insiden yang dipulihkan otomatis.
 
 \SiapTabel[10]
 Waktu injeksi dicatat oleh laptop, sedangkan waktu sinyal dicatat oleh \textit{agent} di \textit{server}
-target. Jam keduanya dapat berbeda kurang dari satu detik, sehingga Sinyal
-yang hasil hitungnya sedikit di bawah nol ditulis 0,0 dan TDG pada percobaan tersebut dapat
+target. Jam laptop dan jam \textit{server} dapat selisih kurang dari satu detik, sehingga nilai kolom Sinyal
+yang hasil hitungnya sedikit di bawah nol ditulis 0,0, dan TDG pada percobaan tersebut dapat
 sedikit lebih besar daripada TTD. Tabel~\ref{tab:bab4-rincian} memuat
 seluruh 21 percobaan.
 
@@ -330,7 +330,7 @@ seluruh 21 percobaan.
   caption = {Rincian hasil setiap percobaan},
   label = {tab:bab4-rincian},
 ]{
-  colspec = {Q[l,1.3cm] Q[r,1.3cm] Q[r,1.3cm] Q[r,1.3cm] X[r] Q[r,0.9cm] Q[l,1.7cm] Q[r,1.3cm]}, cells = {font=\small},
+  colspec = {Q[l,1.75cm] Q[r,1.3cm] Q[r,1.3cm] Q[r,1.3cm] X[r] Q[r,0.9cm] Q[l,1.7cm] Q[r,1.3cm]}, cells = {font=\small},
   row{1} = {halign=c, valign=m},
   rowhead = 1,
 }
@@ -1022,7 +1022,7 @@ Hasil eksperimen perlu dibaca dengan keterbatasan berikut.
 
 \begin{enumerate}
   \item \textbf{Lingkungan uji.} Pengujian dilakukan pada \textit{staging} FoodLAB v2
-  dengan data \textit{dummy}, bukan \textit{server} produksi, sehingga beban dan pola gangguannya
+  dengan data \textit{dummy}, bukan \textit{server production}, sehingga beban dan pola gangguannya
   belum tentu sama dengan kondisi nyata.
   \item \textbf{Jumlah percobaan.} Jumlah percobaan sah per skenario antara 1 dan 3,
   dengan total 21 percobaan. Jumlah ini cukup untuk rerata dan simpangan baku, tetapi

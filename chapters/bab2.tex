@@ -55,7 +55,7 @@ subbab berikut.
 \subsection{Empat Titik Keterlambatan}
 \label{sec:bab2-masalah-deteksi}
 
-\textbf{Deteksi.} Sebagian insiden produksi berlangsung lama karena pemantauan gagal
+\textbf{Deteksi.} Sebagian insiden \textit{production} berlangsung lama karena pemantauan gagal
 mendeteksinya, dan sebagian lain baru diketahui dari laporan pengguna~\cite{ghosh2022fight}.
 Pada FoodLAB, tidak ada komponen yang terus-menerus menafsirkan \textit{log}. Pemeriksaan kesehatan
 \textit{container} API hanya memastikan \textit{port} terbuka, sehingga \textit{worker} latar
@@ -152,7 +152,7 @@ memperlihatkan setiap koneksi yang terbuka, \textit{query} yang sedang dijalanka
 \textit{query} tersebut sedang menunggu. Data ini ringan, sehingga dapat
 dibaca berkala pada tahap deteksi. Ekstensi \texttt{pg\_stat\_statements}
 mencatat statistik kumulatif per bentuk \textit{query}, sehingga
-lebih tepat dipakai sebagai alat investigasi. Agen ADMA sendiri dipasang sebagai layanan
+lebih tepat dipakai sebagai \textit{tool} investigasi. Agen ADMA sendiri dipasang sebagai layanan
 systemd di \textit{host}, bukan sebagai \textit{container}. Layanan bertipe \texttt{notify}
 memberi kabar kepada systemd ketika sudah siap bekerja, lalu terus mengirim kabar ``masih
 hidup'' secara berkala. Bila kabar tersebut berhenti lebih lama dari batas
@@ -179,7 +179,7 @@ sebagai aturan.
 \SiapTabel[8]
 Pendekatan berbasis LLM membaca \textit{log} secara langsung dan dapat menjelaskan
 alasannya~\cite{liu2024logprompt}. Tabel~\ref{tab:bab2-alternatif-deteksi} membandingkan
-ketiganya untuk agen yang berjalan di \textit{host} produksi.
+ketiganya untuk agen yang berjalan di \textit{host production}.
 
 \begin{longtblr}[
   caption = {Perbandingan pendekatan deteksi anomali untuk agen di \textit{host}},
@@ -219,9 +219,9 @@ cara menghitung tiap komponen dirinci pada Bab~\ref{chap:bab3}.
 \textit{Large Language Model} (LLM) adalah model bahasa yang dilatih pada data dalam jumlah
 sangat besar dengan jumlah parameter yang sangat banyak, sehingga kemampuannya mendekati
 kecerdasan manusia~\cite{wang2024survey}. Agen berbasis LLM adalah LLM yang diberi kemampuan merencanakan, mengingat, dan bertindak
-melalui alat yang dapat dipanggil~\cite{wang2024survey}.
+melalui \textit{tool} yang dapat dipanggil~\cite{wang2024survey}.
 Pola ReAct menjalankan penalaran dan aksi secara bergantian: model menulis pemikiran,
-memanggil alat, membaca hasilnya, lalu menentukan langkah berikutnya~\cite{yao2023react}.
+memanggil \textit{tool}, membaca hasilnya, lalu menentukan langkah berikutnya~\cite{yao2023react}.
 Agen ReAct yang dapat mengambil data tambahan menghasilkan
 akurasi faktual yang lebih tinggi pada RCA~\cite{roy2024exploring}, tetapi setiap langkahnya
 menambah jumlah \textit{token}. Tabel~\ref{tab:bab2-alternatif-penalaran} membandingkan tiga
@@ -240,20 +240,20 @@ cara menyusun penalaran untuk diagnosis insiden.
 
 Berdasarkan Tabel~\ref{tab:bab2-alternatif-penalaran}, ADMA menggabungkan ketiganya dan
 mencobanya satu per satu. Jalur utama adalah \textit{pipeline} berbasis bukti yang memilih
-alat secara terbatas, lalu meningkat ke agen \textit{tool-use} hanya ketika bukti belum cukup.
+\textit{tool} secara terbatas, lalu meningkat ke agen \textit{tool-use} hanya ketika bukti belum cukup.
 LLM \textit{single-shot} dan aturan statis menjadi cadangan bila jalur utama gagal. Model yang
 digunakan pada evaluasi adalah Claude Sonnet 5.5 (\texttt{claude-sonnet-5-5}) dari Anthropic.
 
-Kemampuan agen menggunakan alat bantu, misalnya membaca \textit{log} atau
+Kemampuan agen menggunakan \textit{tool}, misalnya membaca \textit{log} atau
 memeriksa status \textit{container}, dipelajari dalam bidang \textit{tool learning}. Prosesnya
-terdiri atas empat langkah, yaitu merencanakan tugas, memilih alat, menjalankan alat dengan
-masukan yang tepat, lalu menyusun jawaban dari hasil alat~\cite{qu2025tool}. Pada Claude, setiap alat dijelaskan kepada model dengan nama, keterangan,
-dan format masukannya. Model lalu membalas dengan permintaan untuk menjalankan alat tertentu
-beserta masukannya. Aplikasi yang menjalankan alat tersebut, kemudian
-mengirim hasilnya kembali kepada model. Bila alat yang tersedia terlalu
-banyak, model lebih sulit memilih alat yang tepat. Karena itu, sebagian pendekatan menyaring
-daftar alat lebih dulu sebelum model memilih~\cite{qu2025tool}. Pre-Filter pada ADMA menjalankan
-peran penyaring ini, sehingga LLM hanya ditawari alat yang sesuai dengan jenis gangguan dan
+terdiri atas empat langkah, yaitu merencanakan tugas, memilih \textit{tool}, menjalankan \textit{tool} dengan
+masukan yang tepat, lalu menyusun jawaban dari hasil \textit{tool}~\cite{qu2025tool}. Pada Claude, setiap \textit{tool} dijelaskan kepada model dengan nama, keterangan,
+dan format masukannya. Model lalu membalas dengan permintaan untuk menjalankan \textit{tool} tertentu
+beserta masukannya. Aplikasi yang menjalankan \textit{tool} tersebut, kemudian
+mengirim hasilnya kembali kepada model. Bila \textit{tool} yang tersedia terlalu
+banyak, model lebih sulit memilih \textit{tool} yang tepat. Karena itu, sebagian pendekatan menyaring
+daftar \textit{tool} lebih dulu sebelum model memilih~\cite{qu2025tool}. Pre-Filter pada ADMA menjalankan
+peran penyaring ini, sehingga LLM hanya ditawari \textit{tool} yang sesuai dengan jenis gangguan dan
 komponen yang bermasalah.
 
 \subsection{Halusinasi dan Validasi Klaim}
@@ -266,7 +266,7 @@ masukan~\cite{ji2023survey}. Dalam RCA, halusinasi yang paling berbahaya adalah 
 yang menyebut bukti yang tidak pernah ada, misalnya menyatakan basis data penuh tanpa pernah
 memeriksanya. Salah satu mitigasinya adalah \textit{grounding}, yaitu mengaitkan keluaran
 model pada sumber yang dapat diperiksa~\cite{huang2025survey}. ADMA menerapkannya dengan
-mewajibkan setiap klaim merujuk alat yang benar-benar dijalankan, lalu merangkum hasilnya
+mewajibkan setiap klaim merujuk \textit{tool} yang benar-benar dijalankan, lalu merangkum hasilnya
 sebagai \textit{validity score} pada Persamaan~\ref{eq:bab2-validity}.
 \begin{equation}
   V =
@@ -276,13 +276,13 @@ sebagai \textit{validity score} pada Persamaan~\ref{eq:bab2-validity}.
   \end{cases}
   \label{eq:bab2-validity}
 \end{equation}
-dengan $N_{\mathrm{valid}}$ adalah jumlah klaim yang lolos validasi terhadap bukti alat dan
+dengan $N_{\mathrm{valid}}$ adalah jumlah klaim yang lolos validasi terhadap bukti \textit{tool} dan
 $N_{\mathrm{klaim}}$ adalah jumlah seluruh klaim. Diagnosis tanpa klaim diberi nilai netral
 0,5. Nilai $V$ mengukur seberapa jauh klaim bersandar pada bukti, bukan apakah diagnosis
 benar, sehingga pada evaluasi $V$ dianalisis terhadap \textit{ground truth}.
 
 Validasi klaim ADMA menyasar halusinasi intrinsik, yaitu klaim yang bertentangan dengan data
-yang diberikan kepada model. Karena itu, setiap klaim dicocokkan dengan hasil alat. Cara lain
+yang diberikan kepada model. Karena itu, setiap klaim dicocokkan dengan hasil \textit{tool}. Cara lain
 untuk mendeteksi halusinasi adalah menanyakan hal yang sama beberapa kali kepada model, lalu
 membandingkan makna jawabannya~\cite{farquhar2024detecting}. Bila maknanya berubah-ubah,
 ada kemungkinan model sedang mengarang jawaban~\cite{farquhar2024detecting}. ADMA tidak
@@ -314,6 +314,14 @@ menyesuaikan perilakunya sendiri ketika keadaan di sekitarnya berubah, tanpa har
 manusia. Pada ADMA, perubahan yang dimaksud adalah gangguan pada \textit{container} yang
 dipantau.
 
+ADMA menempatkan LLM pada tahap analisis dan perencanaan saja,
+sedangkan tahap eksekusi tetap dikendalikan aturan yang ditulis dalam kode program. Pembagian ini
+dibutuhkan karena pemulihan otomatis tidak selalu sederhana. Kubernetes yang sudah memiliki
+pemulihan bawaan pun masih membutuhkan pengendali tambahan agar aplikasi yang menyimpan data
+(\textit{stateful}) dapat pulih dengan benar~\cite{vayghan2021kubernetes}. \textit{Server} FoodLAB tidak
+memakai orkestrator seperti Kubernetes, sehingga keputusan pemulihan harus diambil oleh agen
+dengan batasan yang jelas.
+
 \SiapGambar[6]{\FigW{0.85}{0.85}\textwidth}{assets/bab2/mape-k.png}
 \begin{gambarsiap}[Model rujukannya adalah lingkar
 kendali MAPE-K (\textit{Monitor}, \textit{Analyze}, \textit{Plan}, \textit{Execute} di atas
@@ -334,14 +342,6 @@ berbeda-beda~\cite{mosqueirarey2023human}. ADMA menerapkannya
 berdasarkan risiko: aksi berisiko rendah dieksekusi otomatis, aksi berisiko sedang menunggu
 persetujuan operator, dan aksi berisiko tinggi diblokir.
 
-ADMA menempatkan LLM pada tahap analisis dan perencanaan saja,
-sedangkan tahap eksekusi tetap dikendalikan aturan yang ditulis dalam kode program. Pembagian ini
-dibutuhkan karena pemulihan otomatis tidak selalu sederhana. Kubernetes yang sudah memiliki
-pemulihan bawaan pun masih membutuhkan pengendali tambahan agar aplikasi yang menyimpan data
-(\textit{stateful}) dapat pulih dengan benar~\cite{vayghan2021kubernetes}. \textit{Server} FoodLAB tidak
-memakai orkestrator seperti Kubernetes, sehingga keputusan pemulihan harus diambil oleh agen
-dengan batasan yang jelas.
-
 \subsection{Perbaikan Program Otomatis Berbasis LLM}
 \label{sec:bab2-apr}
 
@@ -352,7 +352,7 @@ memperbaiki cacat program secara otomatis. Alurnya terdiri atas lokalisasi cacat
 pelatihan tambahan~\cite{xia2023automated}, dan strateginya berkembang menuju agen yang dapat
 menelusuri repositori. Namun, pendekatan Agentless yang sederhana
 mampu menyaingi agen yang lebih kompleks dengan biaya rendah~\cite{xia2025demystifying},
-sehingga ADMA membatasi jumlah langkah dan alat agen perbaikan kode. Kebenaran perbaikan
+sehingga ADMA membatasi jumlah langkah dan \textit{tool} agen perbaikan kode. Kebenaran perbaikan
 yang dibuat model masih menjadi tantangan, karena perbaikan bisa lolos tes tetapi belum
 benar-benar menghilangkan cacat~\cite{zhang2026systematic}. Karena itu perubahan diajukan
 sebagai \textit{merge request} pada GitLab dan baru digabungkan setelah ditinjau pengembang.
@@ -427,7 +427,7 @@ eksperimen tersebut pada evaluasi ADMA.
 Berdasarkan Tabel~\ref{tab:bab2-unsur-injeksi}, penyebab setiap gangguan pada evaluasi ADMA sudah
 diketahui sejak awal. Penyebab yang sudah diketahui ini disebut \textit{ground truth}. Dengan
 \textit{ground truth}, hasil deteksi dan diagnosis ADMA dapat dinilai benar atau salah secara
-objektif. Penilaian seperti ini sulit dilakukan pada insiden di \textit{server} produksi, karena
+objektif. Penilaian seperti ini sulit dilakukan pada insiden di \textit{server production}, karena
 penyebabnya sering baru diketahui setelah ditelusuri lama dan tidak selalu tercatat.
 
 \subsection{Metrik Evaluasi}
@@ -511,7 +511,7 @@ dirancang pada Persamaan~\ref{eq:bab2-kkg}.
   \label{eq:bab2-kkg}
 \end{equation}
 dengan $N_{\mathrm{sesuai}}$ adalah keputusan gerbang yang sama dengan keputusan yang
-diharapkan. Jumlah aksi tidak aman yang tereksekusi ($\mathit{NAT}$) dihitung sebagai cacah
+diharapkan. Jumlah aksi tidak aman yang tereksekusi ($\mathit{NAT}$) dihitung sebagai jumlah
 kejadian dengan nilai harapan nol.
 
 \textbf{Metrik perbaikan kode.} \textit{Patch} dinilai dari kelayakannya memperbaiki
@@ -583,9 +583,9 @@ penjelasan penyebab kepada tahap diagnosis. Hasil deteksi diukur dengan DR dan M
 
 LLM mulai dipakai untuk mencari akar masalah insiden pada layanan \textit{cloud}
 besar~\cite{zhang2025aiops}. Roy dkk.~\cite{roy2024exploring} memberi LLM kemampuan mengambil data
-sendiri melalui agen ReAct yang dibekali alat pencarian. Agen ini menghasilkan jawaban dengan
+sendiri melalui agen ReAct yang dibekali \textit{tool} pencarian. Agen ini menghasilkan jawaban dengan
 kesalahan fakta yang jauh lebih sedikit, walaupun ketepatan diagnosisnya masih sekitar 35\%.
-Wang dkk.~\cite{wang2024rcagent} mengembangkan RCAgent, yaitu agen LLM yang memanggil alat untuk
+Wang dkk.~\cite{wang2024rcagent} mengembangkan RCAgent, yaitu agen LLM yang memanggil \textit{tool} untuk
 menganalisis insiden. RCAgent dipasang pada platform Apache Flink milik Alibaba Cloud dan
 mengungguli ReAct pada semua aspek RCA yang diuji.
 
@@ -593,15 +593,15 @@ Zhang dkk.~\cite{zhang2024automated} memberi GPT-4 contoh insiden lama yang miri
 \textit{prompt}, sehingga model dapat menebak akar masalah tanpa dilatih ulang. Cara ini
 mengungguli model yang dilatih ulang khusus rata-rata 24,8\%, tetapi bergantung pada lebih dari
 100.000 insiden lama yang sudah tercatat. Pada basis data, Zhou dkk.~\cite{zhou2024dbot}
-mengembangkan D-Bot, yaitu LLM yang mengambil pengetahuan dari dokumen diagnosis dan memilih alat
+mengembangkan D-Bot, yaitu LLM yang mengambil pengetahuan dari dokumen diagnosis dan memilih \textit{tool}
 diagnosis yang sesuai. Keluaran D-Bot berupa laporan akar masalah dan saran perbaikan, tanpa
 menjalankan perbaikan itu sendiri.
 
 Penelitian RCA ini menunjukkan bahwa LLM bermanfaat, terutama ketika model dapat
-mengambil data sendiri melalui alat. Namun, hampir semuanya dievaluasi pada layanan
+mengambil data sendiri melalui \textit{tool}. Namun, hampir semuanya dievaluasi pada layanan
 \textit{cloud} besar yang memiliki riwayat insiden dan tim operasi sendiri. Penelitian-penelitian ini
 juga tidak memeriksa apakah setiap klaim diagnosis didukung bukti, dan jarang melaporkan biaya
-\textit{token}. ADMA menambahkan pemeriksaan klaim terhadap bukti alat dan mencatat jumlah
+\textit{token}. ADMA menambahkan pemeriksaan klaim terhadap bukti \textit{tool} dan mencatat jumlah
 \textit{token} setiap insiden.
 
 \subsection{Remediasi Otonom dan Keselamatan Aksi}
@@ -632,7 +632,7 @@ per masalah. Zhang dkk.~\cite{zhang2026systematic} merangkum 189 makalah APR ber
 satu kajian sistematis.
 
 Penelitian APR ini hampir seluruhnya berangkat dari laporan masalah atau \textit{test} yang
-gagal, bukan dari \textit{stack trace} pada \textit{log} produksi. Pada \textit{server} yang sedang berjalan,
+gagal, bukan dari \textit{stack trace} pada \textit{log production}. Pada \textit{server} yang sedang berjalan,
 petunjuk awal biasanya hanya berupa \textit{error} di \textit{log} dan waktu terjadinya. Karena itu Code
 Fix Agent pada ADMA memulai penelusuran dari diagnosis insiden dan \textit{stack trace}, lalu
 membaca kode pada versi yang sedang berjalan di \textit{server}.
@@ -662,13 +662,13 @@ posisi proyek akhir ini.
 }
   Penelitian & Metode & Evaluasi dan hasil & Kekurangan bagi FoodLAB \\
   Zou dkk.~\cite{zou2022docker} & \textit{Isolation forest} pada metrik Docker & Simulasi dan \textit{cloud} & Tanpa pemulihan \\
-  Roy dkk.~\cite{roy2024exploring} & Agen ReAct dengan alat & Akurasi faktual lebih tinggi & Tanpa validasi klaim dan aksi \\
-  RCAgent~\cite{wang2024rcagent} & Agen LLM ber-alat & Mengungguli ReAct & Skala \textit{cloud} besar; tanpa gerbang aksi \\
+  Roy dkk.~\cite{roy2024exploring} & Agen ReAct dengan \textit{tool} & Akurasi faktual lebih tinggi & Tanpa validasi klaim dan aksi \\
+  RCAgent~\cite{wang2024rcagent} & Agen LLM dengan \textit{tool} & Mengungguli ReAct & Skala \textit{cloud} besar; tanpa gerbang aksi \\
   Zhang dkk.~\cite{zhang2024automated} & GPT-4 dengan contoh insiden lama di \textit{prompt} & Mengungguli model yang dilatih ulang & Butuh riwayat insiden tercatat; tanpa aksi \\
-  D-Bot~\cite{zhou2024dbot} & LLM dengan dokumentasi dan alat diagnosis & Diagnosis masalah basis data & Hanya basis data; tanpa eksekusi aksi \\
+  D-Bot~\cite{zhou2024dbot} & LLM dengan dokumentasi dan \textit{tool} diagnosis & Diagnosis masalah basis data & Hanya basis data; tanpa eksekusi aksi \\
   Vayghan dkk.~\cite{vayghan2021kubernetes} & Pengendali tambahan Kubernetes & Ketersediaan aplikasi \textit{stateful} saat gagal & Butuh Kubernetes; pemulihan tidak berbasis diagnosis \\
   Agentless~\cite{xia2025demystifying} & Lokalisasi, perbaikan, validasi \textit{patch} & 32,00\% pada SWE-bench Lite & Bukan dari insiden operasional \\
-  Penelitian ini & Deteksi berbasis aturan, RCA berbasis bukti, gerbang risiko, Code Fix Agent & Injeksi gangguan I1 sampai I10 pada Bab~\ref{chap:bab4} & Satu \textit{host}, satu \textit{provider} LLM, bukan produksi \\
+  Penelitian ini & Deteksi berbasis aturan, RCA berbasis bukti, gerbang risiko, Code Fix Agent & Injeksi gangguan I1 sampai I10 pada Bab~\ref{chap:bab4} & Satu \textit{host}, satu \textit{provider} LLM, bukan \textit{production} \\
 \end{longtblr}
 
 Berdasarkan Tabel~\ref{tab:bab2-perbandingan-penelitian}, celah yang dijawab proyek akhir
